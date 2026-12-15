@@ -3,24 +3,30 @@ using QRCoder;
 
 public static class QrService
 {
-    // Tahmin edilemeyen, adreste sorunsuz kullanılan rastgele bilet kodu üretir.
-    public static string NewCode()
+    // QR'ın içine giren 256 bit (32 bayt) gizli değer. Tahmin edilemez, adreste sorunsuz kullanılır.
+    public static string NewToken()
     {
-        var bytes = RandomNumberGenerator.GetBytes(16);
-        return Convert.ToBase64String(bytes)
+        return Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
             .Replace('+', '-')
             .Replace('/', '_')
             .TrimEnd('=');
     }
 
-    // Koddan QR resmi (PNG) üretir.
-    public static byte[] ToPng(string code)
+    // Kapıda elle yazılan kısa bilet kodu. Örnek: IP-7F3A-91C2
+    public static string NewCode()
     {
-        if (string.IsNullOrWhiteSpace(code))
-            throw new ArgumentException("Kod boş olamaz.", nameof(code));
+        var hex = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)); // 8 büyük harf/rakam
+        return $"IP-{hex.Substring(0, 4)}-{hex.Substring(4, 4)}";
+    }
+
+    // Tokendan QR resmi (PNG) üretir.
+    public static byte[] ToPng(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            throw new ArgumentException("Token boş olamaz.", nameof(token));
 
         var generator = new QRCodeGenerator();
-        var data = generator.CreateQrCode(code, QRCodeGenerator.ECCLevel.Q);
+        var data = generator.CreateQrCode(token, QRCodeGenerator.ECCLevel.Q);
         var png = new PngByteQRCode(data);
         return png.GetGraphic(10);
     }
