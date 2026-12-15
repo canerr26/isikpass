@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IşıkPass Öğrenci</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 720px;
+        margin: 20px auto;
+        padding: 0 12px;
+      }
+      input,
+      select {
+        padding: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 4px 0;
+      }
+      button {
+        padding: 10px 16px;
+        cursor: pointer;
+        margin-top: 4px;
+      }
+      .box {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 12px;
+        margin: 12px 0;
+      }
+      .good {
+        color: #0a7d2c;
+      }
+      .bad {
+        color: #b00020;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 6px;
+        font-size: 14px;
+        text-align: left;
+      }
+      img.qr {
+        width: 180px;
+        height: 180px;
+        display: block;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>IşıkPass Etkinlikler</h1>
+
+    <div class="box">
+      <h2>Etkinlikler</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Ad</th>
+            <th>Tarih</th>
+            <th>Ücret</th>
+            <th>Dolu / Kapasite</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="box">
+      <h2>Kayıt ol ve ödeme bildir</h2>
+      <label>Etkinlik</label>
+      <select id="ev"></select>
+      <label>Ad Soyad</label>
+      <input id="name" />
+      <label>E-posta</label>
+      <input id="email" type="email" />
+      <label>Ödeme / dekont numarası</label>
+      <input id="ref" />
+      <button id="regBtn">Kayıt ol</button>
+      <div id="regMsg"></div>
+    </div>
+
+    <div class="box">
+      <h2>Biletlerim</h2>
+      <label>E-posta</label>
+      <input id="myEmail" type="email" value="ogrenci1@isikpass.local" />
+      <button id="myBtn">Biletlerimi göster</button>
+      <div id="mine"></div>
+    </div>
+
+    <script>
+      const STATUS_TR = {
+        Pending: "Ödeme onayı bekleniyor",
+        Approved: "Onaylandı",
+        Rejected: "Reddedildi",
+      };
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      async function loadEvents() {
+        const list = await (await fetch("/api/events")).json();
+        $("rows").innerHTML = list
+          .map(function (e) {
+            return `<tr><td>${esc(e.name)}</td><td>${new Date(e.startsAt).toLocaleString("tr-TR")}</td><td>${e.price} TL</td><td>${e.taken} / ${e.capacity}</td></tr>`;
+          })
+          .join("");
+        $("ev").innerHTML = list
+          .map(function (e) {
+            return `<option value='${e.id}'>${esc(e.name)}</option>`;
+          })
+          .join("");
+      }
+
+      async function register() {
+        const body = {
+          studentName: $("name").value,
+          studentEmail: $("email").value,
+          paymentReference: $("ref").value,
+        };
+        const res = await fetch("/api/events/" + $("ev").value + "/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (e) {}
+        if (res.ok) {
+          $("regMsg").innerHTML =
+            `<p class='good'>Kaydın alındı. Yönetici ödemeyi onaylayınca biletin oluşacak.</p>`;
+          loadEvents();
+        } else {
+          $("regMsg").innerHTML =
+            `<p class='bad'>${esc((data && data.message) || "Bir hata oldu.")}</p>`;
+        }
+      }
+
+      async function myTickets() {
+        const email = encodeURIComponent($("myEmail").value.trim());
+        const list = await (
+          await fetch("/api/me/tickets?email=" + email)
+        ).json();
+        $("mine").innerHTML =
+          list.length === 0
+            ? "<p>Kayıt bulunamadı.</p>"
+            : list
+                .map(function (t) {
+                  let html = `<div class='box'><b>${esc(t.eventName)}</b><br>${STATUS_TR[t.status] || esc(t.status)}`;
+                  if (t.status === "Rejected")
+                    html += `<br>Neden: ${esc(t.rejectReason)}`;
+                  if (t.ticketCode) {
+                    html += `<img class='qr' src='/api/qr/${encodeURIComponent(t.ticketCode)}' alt='QR'><small>${esc(t.ticketCode)}</small>`;
+                  }
+                  return html + "</div>";
+                })
+                .join("");
+      }
+
+      $("regBtn").addEventListener("click", register);
+      $("myBtn").addEventListener("click", myTickets);
+      loadEvents();
+    </script>
+  </body>
+</html>
