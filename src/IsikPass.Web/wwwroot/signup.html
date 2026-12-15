@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign Up – IşıkPass</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23e8a317%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2213%22 font-weight=%22800%22 text-anchor=%22middle%22 fill=%22%2314305c%22 font-family=%22Arial%22%3EIP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main class="auth-wrap">
+    <div class="card auth-card" style="max-width:560px">
+      <div class="brand-big"><span class="brand-mark" aria-hidden="true">IP</span>Create your account</div>
+      <p class="muted">Only students with a university e-mail address can sign up.</p>
+      <div id="alert"></div>
+      <form id="signup-form" novalidate>
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input type="text" id="fullName" autocomplete="name" required maxlength="100">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="studentNumber">Student number</label>
+            <input type="text" id="studentNumber" required maxlength="20">
+          </div>
+          <div class="field">
+            <label for="department">Department</label>
+            <input type="text" id="department" required maxlength="100">
+          </div>
+        </div>
+        <div class="field">
+          <label for="email">University e-mail</label>
+          <input type="email" id="email" autocomplete="email" required>
+          <div class="hint" id="email-hint"></div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" autocomplete="new-password" required>
+            <div class="hint">At least 8 characters with letters and digits.</div>
+          </div>
+          <div class="field">
+            <label for="password2">Repeat password</label>
+            <input type="password" id="password2" autocomplete="new-password" required>
+          </div>
+        </div>
+        <details class="field small">
+          <summary>Privacy notice (KVKK)</summary>
+          <p class="muted" style="margin-top:.5rem">IşıkPass processes your name, student number, university e-mail address and department, and your registration, payment and entrance records, only to run club events. Receipts are deleted 90 days after the event. Your data is not sold or used for profiling. You can ask the administrator to correct or delete your data (Law No. 6698).</p>
+        </details>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="privacyAccepted"> <span>I have read and accept the privacy notice.</span></label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="signup-btn">Create account</button>
+      </form>
+      <p class="small" style="margin-top:1rem">Already have an account? <a href="login.html">Log in</a></p>
+    </div>
+  </main>
+  <script src="lib/qrcode.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/mock-api.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pages/signup.js"></script>
+</body>
+</html>
