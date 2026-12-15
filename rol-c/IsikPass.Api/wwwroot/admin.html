@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IşıkPass Yönetici Paneli</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 980px;
+        margin: 20px auto;
+        padding: 0 12px;
+        color: #222;
+      }
+      nav {
+        margin: 12px 0;
+      }
+      nav button {
+        padding: 8px 14px;
+        margin-right: 6px;
+        cursor: pointer;
+      }
+      nav a {
+        margin-left: 10px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 10px;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 6px;
+        text-align: left;
+        font-size: 14px;
+      }
+      input,
+      textarea,
+      select {
+        padding: 6px;
+        margin: 3px 0;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+      }
+      .row > div {
+        flex: 1;
+      }
+      .box {
+        border: 1px solid #ddd;
+        padding: 10px;
+        margin-top: 10px;
+        border-radius: 6px;
+      }
+      .good {
+        color: #0a7d2c;
+      }
+      .bad {
+        color: #b00020;
+      }
+      button {
+        cursor: pointer;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>IşıkPass Yönetici Paneli</h1>
+
+    <div id="login" class="box">
+      <p>Yönetici anahtarını yaz. Demo anahtarı: <b>isikpass-demo-2026</b></p>
+      <input id="key" type="password" placeholder="Yönetici anahtarı" />
+      <button id="loginBtn">Giriş</button>
+      <div id="loginMsg" class="bad"></div>
+    </div>
+
+    <div id="app" class="hidden">
+      <nav>
+        <button data-tab="events">Etkinlikler</button>
+        <button data-tab="payments">Bekleyen ödemeler</button>
+        <button data-tab="people">Katılımcılar</button>
+        <a href="gate.html" target="_blank">Kapı sayfası</a>
+        <a href="student.html" target="_blank">Öğrenci sayfası</a>
+      </nav>
+      <div id="msg"></div>
+
+      <section id="events" class="box">
+        <h2>Etkinlik oluştur / düzenle</h2>
+        <input type="hidden" id="eid" />
+        <div class="row">
+          <div><label>Ad</label><input id="name" /></div>
+          <div><label>Yer</label><input id="location" /></div>
+        </div>
+        <label>Açıklama</label>
+        <textarea id="description" rows="2"></textarea>
+        <div class="row">
+          <div>
+            <label>Tarih ve saat</label
+            ><input id="startsAt" type="datetime-local" />
+          </div>
+          <div>
+            <label>Kapasite</label
+            ><input id="capacity" type="number" min="1" value="50" />
+          </div>
+          <div>
+            <label>Ücret (TL)</label
+            ><input id="price" type="number" min="0" step="0.01" value="0" />
+          </div>
+        </div>
+        <button id="saveEvent">Kaydet</button>
+        <button id="clearEvent">Formu temizle</button>
+        <h2>Etkinlikler</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Ad</th>
+              <th>Tarih</th>
+              <th>Dolu / Kapasite</th>
+              <th>Ücret</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="eventRows"></tbody>
+        </table>
+      </section>
+
+      <section id="payments" class="box hidden">
+        <h2>Bekleyen ödemeler</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Öğrenci</th>
+              <th>E-posta</th>
+              <th>Etkinlik</th>
+              <th>Dekont no</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="payRows"></tbody>
+        </table>
+      </section>
+
+      <section id="people" class="box hidden">
+        <h2>Katılımcılar</h2>
+        <select id="peopleEvent"></select>
+        <p id="peopleInfo"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>Ad</th>
+              <th>E-posta</th>
+              <th>Giriş</th>
+            </tr>
+          </thead>
+          <tbody id="peopleRows"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <script>
+      let KEY = localStorage.getItem("isikpassKey") || "";
+      let EVENTS = [];
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function fmt(d) {
+        return new Date(d).toLocaleString("tr-TR");
+      }
+
+      function flash(text, good) {
+        $("msg").innerHTML =
+          `<p class='${good ? "good" : "bad"}'>${esc(text)}</p>`;
+      }
+
+      function run(promise) {
+        promise.catch(function (e) {
+          flash(e.message, false);
+        });
+      }
+
+      async function api(path, method, body) {
+        const res = await fetch(path, {
+          method: method || "GET",
+          headers: { "Content-Type": "application/json", "X-Admin-Key": KEY },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (e) {}
+        if (res.status === 401) throw new Error("Yönetici anahtarı yanlış.");
+        if (!res.ok)
+          throw new Error((data && data.message) || "Hata " + res.status);
+        return data;
+      }
+
+      async function doLogin() {
+        KEY = $("key").value.trim();
+        try {
+          await api("/api/admin/payments");
+          localStorage.setItem("isikpassKey", KEY);
+          $("login").classList.add("hidden");
+          $("app").classList.remove("hidden");
+          show("events");
+        } catch (e) {
+          $("loginMsg").textContent = e.message;
+        }
+      }
+
+      function show(tab) {
+        ["events", "payments", "people"].forEach(function (t) {
+          $(t).classList.toggle("hidden", t !== tab);
+        });
+        $("msg").innerHTML = "";
+        if (tab === "events") run(loadEvents());
+        if (tab === "payments") run(loadPayments());
+        if (tab === "people") run(loadPeopleEvents());
+      }
+
+      // ----- Etkinlikler (C3) -----
+      async function loadEvents() {
+        EVENTS = await api("/api/events");
+        $("eventRows").innerHTML = EVENTS.map(function (e) {
+          return `<tr><td>${esc(e.name)}</td><td>${fmt(e.startsAt)}</td><td>${e.taken} / ${e.capacity}</td><td>${e.price} TL</td>
+      <td><button data-act='edit' data-id='${e.id}'>Düzenle</button></td></tr>`;
+        }).join("");
+      }
+
+      function clearForm() {
+        ["eid", "name", "location", "description", "startsAt"].forEach(
+          function (i) {
+            $(i).value = "";
+          },
+        );
+        $("capacity").value = 50;
+        $("price").value = 0;
+      }
+
+      function editEvent(id) {
+        const e = EVENTS.find(function (x) {
+          return String(x.id) === String(id);
+        });
+        if (!e) return;
+        $("eid").value = e.id;
+        $("name").value = e.name;
+        $("location").value = e.location;
+        $("description").value = e.description;
+        $("startsAt").value = e.startsAt.substring(0, 16);
+        $("capacity").value = e.capacity;
+        $("price").value = e.price;
+        window.scrollTo(0, 0);
+      }
+
+      async function saveEvent() {
+        if (!$("startsAt").value) {
+          flash("Tarih ve saat seç.", false);
+          return;
+        }
+        const id = $("eid").value;
+        const body = {
+          name: $("name").value,
+          description: $("description").value,
+          location: $("location").value,
+          startsAt: $("startsAt").value + ":00",
+          capacity: parseInt($("capacity").value, 10) || 0,
+          price: parseFloat($("price").value) || 0,
+        };
+        try {
+          await api(
+            id ? "/api/admin/events/" + id : "/api/admin/events",
+            id ? "PUT" : "POST",
+            body,
+          );
+          flash("Kaydedildi.", true);
+          clearForm();
+          run(loadEvents());
+        } catch (e) {
+          flash(e.message, false);
+        }
+      }
+
+      // ----- Ödemeler (C5) -----
+      async function loadPayments() {
+        const list = await api("/api/admin/payments");
+        $("payRows").innerHTML =
+          list.length === 0
+            ? `<tr><td colspan='5'>Bekleyen ödeme yok.</td></tr>`
+            : list
+                .map(function (p) {
+                  return `<tr><td>${esc(p.studentName)}</td><td>${esc(p.studentEmail)}</td><td>${esc(p.eventName)}</td><td>${esc(p.paymentReference)}</td>
+          <td><button data-act='approve' data-id='${p.id}'>Onayla</button> <button data-act='reject' data-id='${p.id}'>Reddet</button></td></tr>`;
+                })
+                .join("");
+      }
+
+      async function approve(id) {
+        try {
+          await api("/api/admin/payments/" + id + "/approve", "POST");
+          flash("Onaylandı, bilet oluşturuldu.", true);
+          run(loadPayments());
+        } catch (e) {
+          flash(e.message, false);
+        }
+      }
+
+      async function reject(id) {
+        const reason = prompt("Ret nedeni nedir?");
+        if (reason === null) return;
+        try {
+          await api("/api/admin/payments/" + id + "/reject", "POST", {
+            reason: reason,
+          });
+          flash("Reddedildi.", true);
+          run(loadPayments());
+        } catch (e) {
+          flash(e.message, false);
+        }
+      }
+
+      // ----- Katılımcılar (C7) -----
+      async function loadPeopleEvents() {
+        const list = await api("/api/events");
+        $("peopleEvent").innerHTML = list
+          .map(function (e) {
+            return `<option value='${e.id}'>${esc(e.name)}</option>`;
+          })
+          .join("");
+        await loadPeople();
+      }
+
+      async function loadPeople() {
+        const id = $("peopleEvent").value;
+        if (!id) return;
+        const d = await api("/api/admin/events/" + id + "/participants");
+        $("peopleInfo").textContent =
+          "Onaylı katılımcı: " + d.total + " · İçeri girenler: " + d.entered;
+        $("peopleRows").innerHTML = d.participants
+          .map(function (p) {
+            return `<tr><td>${esc(p.studentName)}</td><td>${esc(p.studentEmail)}</td><td>${p.entered ? "Girdi " + fmt(p.usedAt) : "Girmedi"}</td></tr>`;
+          })
+          .join("");
+      }
+
+      // ----- Bağlantılar -----
+      document.addEventListener("click", function (ev) {
+        const b = ev.target.closest("button[data-act]");
+        if (!b) return;
+        const act = b.dataset.act;
+        const id = b.dataset.id;
+        if (act === "edit") editEvent(id);
+        if (act === "approve") approve(id);
+        if (act === "reject") reject(id);
+      });
+
+      document.querySelectorAll("nav button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          show(b.dataset.tab);
+        });
+      });
+
+      $("loginBtn").addEventListener("click", doLogin);
+      $("saveEvent").addEventListener("click", saveEvent);
+      $("clearEvent").addEventListener("click", clearForm);
+      $("peopleEvent").addEventListener("change", function () {
+        run(loadPeople());
+      });
+
+      if (KEY) {
+        $("key").value = KEY;
+        doLogin();
+      }
+    </script>
+  </body>
+</html>

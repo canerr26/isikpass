@@ -1,0 +1,218 @@
+using Microsoft.EntityFrameworkCore;
+
+const string AdminKey = "isikpass-demo-2026";
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<AppDb>(o => o.UseSqlite("Data Source=isikpass.db"));
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var seedDb = scope.ServiceProvider.GetRequiredService<AppDb>();
+    seedDb.Database.EnsureCreated();
+    SeedData.Run(seedDb);
+}
+
+app.UseCors();
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+// ===== Ogrenci uclari (herkese acık) =====
+
+app.MapGet("/api/events", async (AppDb db) =>
+{
+    var events = await db.Events.AsNoTracking().OrderBy(e => e.StartsAt).ToListAsync();
+    var counts = await db.Registrations.AsNoTracking()
+        .Where(r => r.Status != PaymentStatus.Rejected)
+        .GroupBy(r => r.EventId)
+        .Select(g => new { EventId = g.Key, Count = g.Count() })
+        .ToListAsync();
+
+    return events.Select(e => new
+    {
+        e.Id, e.Name, e.Description, e.Location, e.StartsAt, e.Capacity, e.Price,
+        Taken = counts.FirstOrDefault(c => c.EventId == e.Id)?.Count ?? 0
+    });
+});
+
+app.MapPost("/api/events/{id:int}/register", async (int id, RegisterRequest req, AppDb db) =>
+{
+    var ev = await db.Events.FindAsync(id);
+    if (ev is null) return Results.NotFound(new { message = "Etkinlik bulunamadi." });
+    if (string.IsNullOrWhiteSpace(req.StudentName) || string.IsNullOrWhiteSpace(req.StudentEmail))
+        return Results.BadRequest(new { message = "Ad ve e-posta gerekli." });
+
+    var email = req.StudentEmail.Trim().ToLowerInvariant();
+
+    var already = await db.Registrations.AnyAsync(r => r.EventId == id && r.StudentEmail == email && r.Status != PaymentStatus.Rejected);
+    if (already) return Results.Conflict(new { message = "Bu etkinliğe zaten kayıtlısın." });
+
+    var taken = await db.Registrations.CountAsync(r => r.EventId == id && r.Status != PaymentStatus.Rejected);
+    if (taken >= ev.Capacity) return Results.Conflict(new { message = "Kontenjan dolu." });
+
+    var reg = new Registration
+    {
+        EventId = id,
+        StudentName = req.StudentName.Trim(),
+        StudentEmail = email,
+        PaymentReference = req.PaymentReference?.Trim() ?? ""
+    };
+    db.Registrations.Add(reg);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { reg.Id, reg.Status });
+});
+
+app.MapGet("/api/me/tickets", async (string email, AppDb db) =>
+{
+    var mail = email.Trim().ToLowerInvariant();
+    var regs = await db.Registrations.AsNoTracking()
+        .Where(r => r.StudentEmail == mail)
+        .OrderByDescending(r => r.Id)
+        .ToListAsync();
+
+    var result = new List<object>();
+    foreach (var reg in regs)
+    {
+        var ev = await db.Events.AsNoTracking().FirstAsync(x => x.Id == reg.EventId);
+        var code = await db.Tickets.AsNoTracking()
+            .Where(t => t.RegistrationId == reg.Id)
+            .Select(t => t.Code)
+            .FirstOrDefaultAsync();
+        result.Add(new { reg.Id, reg.Status, reg.RejectReason, EventName = ev.Name, ev.StartsAt, TicketCode = code });
+    }
+    return Results.Ok(result);
+});
+
+app.MapGet("/api/qr/{code}", async (string code, AppDb db) =>
+{
+    var exists = await db.Tickets.AnyAsync(t => t.Code == code);
+    if (!exists) return Results.NotFound();
+    return Results.File(QrService.ToPng(code), "image/png");
+});
+
+// ===== Yönetici uçları (X-Admin-Key başlığı ister) =====
+
+var admin = app.MapGroup("/api/admin");
+admin.AddEndpointFilter(async (ctx, next) =>
+{
+    var key = ctx.HttpContext.Request.Headers["X-Admin-Key"].ToString();
+    if (key != AdminKey) return Results.Unauthorized();
+    return await next(ctx);
+});
+
+admin.MapPost("/events", async (EventInput input, AppDb db) =>
+{
+    var error = EventRules.Check(input, true);
+    if (error is not null) return Results.BadRequest(new { message = error });
+
+    var ev = new EventItem
+    {
+        Name = input.Name.Trim(),
+        Description = input.Description ?? "",
+        Location = input.Location ?? "",
+        StartsAt = input.StartsAt,
+        Capacity = input.Capacity,
+        Price = input.Price
+    };
+    db.Events.Add(ev);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { ev.Id });
+});
+
+admin.MapPut("/events/{id:int}", async (int id, EventInput input, AppDb db) =>
+{
+    var ev = await db.Events.FindAsync(id);
+    if (ev is null) return Results.NotFound(new { message = "Etkinlik bulunamadı." });
+
+    var error = EventRules.Check(input, false);
+    if (error is not null) return Results.BadRequest(new { message = error });
+
+    var taken = await db.Registrations.CountAsync(r => r.EventId == id && r.Status != PaymentStatus.Rejected);
+    if (input.Capacity < taken)
+        return Results.BadRequest(new { message = $"Bu etkinliğe {taken} kayıt var, kapasite bunun altına inemez." });
+
+    ev.Name = input.Name.Trim();
+    ev.Description = input.Description ?? "";
+    ev.Location = input.Location ?? "";
+    ev.StartsAt = input.StartsAt;
+    ev.Capacity = input.Capacity;
+    ev.Price = input.Price;
+    await db.SaveChangesAsync();
+    return Results.Ok(new { ev.Id });
+});
+
+admin.MapGet("/payments", async (string? status, AppDb db) =>
+{
+    var wanted = string.IsNullOrWhiteSpace(status) ? PaymentStatus.Pending : status;
+    var regs = await db.Registrations.AsNoTracking()
+        .Where(r => r.Status == wanted)
+        .OrderBy(r => r.CreatedAt)
+        .ToListAsync();
+    var names = await db.Events.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Name);
+
+    return Results.Ok(regs.Select(r => new
+    {
+        r.Id, r.StudentName, r.StudentEmail, r.PaymentReference, r.Status, r.CreatedAt,
+        EventName = names.TryGetValue(r.EventId, out var n) ? n : "?"
+    }));
+});
+
+admin.MapPost("/payments/{id:int}/approve", async (int id, AppDb db) =>
+{
+    var reg = await db.Registrations.FindAsync(id);
+    if (reg is null) return Results.NotFound(new { message = "Kayıt bulunamadı." });
+    if (reg.Status == PaymentStatus.Rejected)
+        return Results.Conflict(new { message = "Reddedilmiş ödeme onaylanamaz." });
+
+    var hasTicket = await db.Tickets.AnyAsync(t => t.RegistrationId == id);
+    if (!hasTicket)
+        db.Tickets.Add(new Ticket { RegistrationId = id, EventId = reg.EventId, Code = QrService.NewCode() });
+
+    reg.Status = PaymentStatus.Approved;
+    reg.RejectReason = null;
+    await db.SaveChangesAsync(); // onay + bilet tek seferde yazılır: ya ikisi olur ya hiçbiri
+    return Results.Ok(new { reg.Id, reg.Status });
+});
+
+admin.MapPost("/payments/{id:int}/reject", async (int id, RejectRequest req, AppDb db) =>
+{
+    var reg = await db.Registrations.FindAsync(id);
+    if (reg is null) return Results.NotFound(new { message = "Kayıt bulunamadı." });
+    if (reg.Status == PaymentStatus.Approved)
+        return Results.Conflict(new { message = "Onaylanmış ödeme reddedilemez." });
+
+    reg.Status = PaymentStatus.Rejected;
+    reg.RejectReason = string.IsNullOrWhiteSpace(req.Reason) ? "Neden belirtilmedi." : req.Reason.Trim();
+    await db.SaveChangesAsync();
+    return Results.Ok(new { reg.Id, reg.Status });
+});
+
+admin.MapGet("/events/{id:int}/participants", async (int id, AppDb db) =>
+{
+    var ev = await db.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+    if (ev is null) return Results.NotFound(new { message = "Etkinlik bulunamadı." });
+
+    var regs = await db.Registrations.AsNoTracking()
+        .Where(r => r.EventId == id && r.Status == PaymentStatus.Approved)
+        .OrderBy(r => r.StudentName)
+        .ToListAsync();
+    var tickets = await db.Tickets.AsNoTracking().Where(t => t.EventId == id).ToListAsync();
+
+    var rows = regs.Select(r =>
+    {
+        var t = tickets.FirstOrDefault(x => x.RegistrationId == r.Id);
+        return new { r.StudentName, r.StudentEmail, Entered = t?.UsedAt != null, UsedAt = t?.UsedAt };
+    }).ToList();
+
+    return Results.Ok(new { ev.Name, Total = rows.Count, Entered = rows.Count(x => x.Entered), Participants = rows });
+});
+
+admin.MapPost("/validate", async (ValidateRequest req, AppDb db) =>
+{
+    var result = await TicketService.ValidateAsync(db, req.Code ?? "", req.EventId);
+    return Results.Ok(result);
+});
+
+app.Run();

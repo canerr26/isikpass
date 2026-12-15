@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IşıkPass Kapı</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 520px;
+        margin: 20px auto;
+        padding: 0 12px;
+      }
+      select,
+      input {
+        padding: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 4px 0;
+      }
+      button {
+        padding: 10px 16px;
+        cursor: pointer;
+        margin-top: 4px;
+      }
+      #result {
+        margin-top: 16px;
+        padding: 20px;
+        border-radius: 10px;
+        font-size: 20px;
+        text-align: center;
+        display: none;
+      }
+      .valid {
+        background: #d1f5d8;
+        color: #0a5c1e;
+      }
+      .used {
+        background: #ffd9d9;
+        color: #8a0014;
+      }
+      .invalid {
+        background: #ffd9d9;
+        color: #8a0014;
+      }
+      .wrong {
+        background: #ffe9c2;
+        color: #7a4a00;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Kapı: Bilet Kontrolü</h1>
+
+    <label>Bu kapı hangi etkinlik için?</label>
+    <select id="ev"></select>
+
+    <div id="reader" style="margin-top: 10px"></div>
+    <button id="camBtn">Kamerayı aç</button>
+
+    <p>Kamera çalışmazsa kodu elle yaz:</p>
+    <input id="code" placeholder="Bilet kodu" />
+    <button id="checkBtn">Kontrol et</button>
+
+    <div id="result"></div>
+
+    <script>
+      const KEY = localStorage.getItem("isikpassKey") || "";
+      let lastCode = "";
+      let lastTime = 0;
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showResult(cls, html) {
+        const box = $("result");
+        box.className = cls;
+        box.style.display = "block";
+        box.innerHTML = html;
+      }
+
+      async function check(code) {
+        code = (code || "").trim();
+        if (!code) return;
+        const evId = $("ev").value;
+        try {
+          const res = await fetch("/api/admin/validate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Admin-Key": KEY },
+            body: JSON.stringify({
+              code: code,
+              eventId: evId ? parseInt(evId, 10) : null,
+            }),
+          });
+          if (res.status === 401) {
+            showResult(
+              "invalid",
+              "Yönetici anahtarı yok. Önce admin.html sayfasından giriş yap.",
+            );
+            return;
+          }
+          const r = await res.json();
+          const who = r.studentName
+            ? "<br>" + esc(r.studentName) + " · " + esc(r.eventName)
+            : "";
+          if (r.status === "valid") {
+            showResult("valid", "GEÇERLİ ✓" + who);
+          } else if (r.status === "already_used") {
+            showResult(
+              "used",
+              "DAHA ÖNCE KULLANILDI" +
+                who +
+                "<br>" +
+                new Date(r.usedAt).toLocaleTimeString("tr-TR"),
+            );
+          } else if (r.status === "wrong_event") {
+            showResult("wrong", "YANLIŞ ETKİNLİK" + who);
+          } else {
+            showResult("invalid", "GEÇERSİZ KOD");
+          }
+        } catch (e) {
+          showResult("invalid", "Sunucuya ulaşılamadı.");
+        }
+      }
+
+      function onScan(text) {
+        const now = Date.now();
+        if (text === lastCode && now - lastTime < 4000) return;
+        lastCode = text;
+        lastTime = now;
+        check(text);
+      }
+
+      async function startCam() {
+        try {
+          const scanner = new Html5Qrcode("reader");
+          await scanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 250 },
+            onScan,
+            function () {},
+          );
+          $("camBtn").style.display = "none";
+        } catch (e) {
+          showResult("invalid", "Kamera açılamadı. Kodu elle yazabilirsin.");
+        }
+      }
+
+      async function loadEvents() {
+        const list = await (await fetch("/api/events")).json();
+        $("ev").innerHTML =
+          `<option value=''>Tüm etkinlikler</option>` +
+          list
+            .map(function (e) {
+              return `<option value='${e.id}'>${esc(e.name)}</option>`;
+            })
+            .join("");
+      }
+
+      $("camBtn").addEventListener("click", startCam);
+      $("checkBtn").addEventListener("click", function () {
+        check($("code").value);
+      });
+      loadEvents();
+    </script>
+  </body>
+</html>
