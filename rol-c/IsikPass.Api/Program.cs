@@ -19,7 +19,7 @@ app.UseCors();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// ===== Ogrenci uclari (herkese acık) =====
+// ===== Öğrenci uçları (herkese açık) =====
 
 app.MapGet("/api/events", async (AppDb db) =>
 {
@@ -40,7 +40,7 @@ app.MapGet("/api/events", async (AppDb db) =>
 app.MapPost("/api/events/{id:int}/register", async (int id, RegisterRequest req, AppDb db) =>
 {
     var ev = await db.Events.FindAsync(id);
-    if (ev is null) return Results.NotFound(new { message = "Etkinlik bulunamadi." });
+    if (ev is null) return Results.NotFound(new { message = "Etkinlik bulunamadı." });
     if (string.IsNullOrWhiteSpace(req.StudentName) || string.IsNullOrWhiteSpace(req.StudentEmail))
         return Results.BadRequest(new { message = "Ad ve e-posta gerekli." });
 
@@ -57,6 +57,7 @@ app.MapPost("/api/events/{id:int}/register", async (int id, RegisterRequest req,
         EventId = id,
         StudentName = req.StudentName.Trim(),
         StudentEmail = email,
+        StudentNumber = req.StudentNumber?.Trim() ?? "",
         PaymentReference = req.PaymentReference?.Trim() ?? ""
     };
     db.Registrations.Add(reg);
@@ -76,20 +77,54 @@ app.MapGet("/api/me/tickets", async (string email, AppDb db) =>
     foreach (var reg in regs)
     {
         var ev = await db.Events.AsNoTracking().FirstAsync(x => x.Id == reg.EventId);
-        var code = await db.Tickets.AsNoTracking()
-            .Where(t => t.RegistrationId == reg.Id)
-            .Select(t => t.Code)
-            .FirstOrDefaultAsync();
-        result.Add(new { reg.Id, reg.Status, reg.RejectReason, EventName = ev.Name, ev.StartsAt, TicketCode = code });
+        var ticket = await db.Tickets.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.RegistrationId == reg.Id);
+        result.Add(new
+        {
+            reg.Id, reg.Status, reg.RejectReason, EventName = ev.Name, ev.StartsAt,
+            TicketId = ticket?.Id,
+            TicketCode = ticket?.Code,
+            TicketStatus = ticket?.Status
+        });
     }
     return Results.Ok(result);
 });
 
-app.MapGet("/api/qr/{code}", async (string code, AppDb db) =>
+// Sözleşme: GET /api/tickets/{id}/qr.png -> QR'ın içinde kısa kod değil, gizli token vardır.
+app.MapGet("/api/tickets/{id:int}/qr.png", async (int id, AppDb db) =>
 {
-    var exists = await db.Tickets.AnyAsync(t => t.Code == code);
-    if (!exists) return Results.NotFound();
-    return Results.File(QrService.ToPng(code), "image/png");
+    var ticket = await db.Tickets.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id);
+    if (ticket is null) return Results.NotFound();
+    return Results.File(QrService.ToPng(ticket.Token), "image/png");
+});
+
+// Sözleşme: GET /api/tickets/{id} -> bilet detayı (token bilerek dönmez, sadece QR resmine gömülür).
+app.MapGet("/api/tickets/{id:int}", async (int id, AppDb db) =>
+{
+    var ticket = await db.Tickets.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id);
+    if (ticket is null) return Results.NotFound(new { message = "Bilet bulunamadı." });
+
+    var reg = await db.Registrations.AsNoTracking().FirstAsync(r => r.Id == ticket.RegistrationId);
+    var ev = await db.Events.AsNoTracking().FirstAsync(e => e.Id == ticket.EventId);
+
+    return Results.Ok(new
+    {
+        ticketId = ticket.Id,
+        holder = new { fullName = reg.StudentName, studentNumber = reg.StudentNumber },
+        @event = new { eventId = ev.Id, title = ev.Name, clubName = "Işık Kulüpleri", startDateTime = ev.StartsAt, location = ev.Location },
+        ticketCode = ticket.Code,
+        status = ticket.Status,
+        usedAt = ticket.UsedAt,
+        issuedAt = ticket.IssuedAt
+    });
+});
+
+// Sözleşme: POST /api/events/{id}/validate (etkinlik yöneticisi). Demoda X-Admin-Key ister.
+app.MapPost("/api/events/{id:int}/validate", async (int id, ValidateRequest req, AppDb db, HttpContext http) =>
+{
+    if (http.Request.Headers["X-Admin-Key"].ToString() != AdminKey) return Results.Unauthorized();
+    var result = await TicketService.ValidateAsync(db, id, req.TokenOrCode);
+    return Results.Ok(result);
 });
 
 // ===== Yönetici uçları (X-Admin-Key başlığı ister) =====
@@ -168,7 +203,7 @@ admin.MapPost("/payments/{id:int}/approve", async (int id, AppDb db) =>
 
     var hasTicket = await db.Tickets.AnyAsync(t => t.RegistrationId == id);
     if (!hasTicket)
-        db.Tickets.Add(new Ticket { RegistrationId = id, EventId = reg.EventId, Code = QrService.NewCode() });
+        db.Tickets.Add(await TicketService.CreateAsync(db, id, reg.EventId));
 
     reg.Status = PaymentStatus.Approved;
     reg.RejectReason = null;
@@ -203,16 +238,10 @@ admin.MapGet("/events/{id:int}/participants", async (int id, AppDb db) =>
     var rows = regs.Select(r =>
     {
         var t = tickets.FirstOrDefault(x => x.RegistrationId == r.Id);
-        return new { r.StudentName, r.StudentEmail, Entered = t?.UsedAt != null, UsedAt = t?.UsedAt };
+        return new { r.StudentName, r.StudentEmail, r.StudentNumber, Entered = t?.UsedAt != null, UsedAt = t?.UsedAt };
     }).ToList();
 
     return Results.Ok(new { ev.Name, Total = rows.Count, Entered = rows.Count(x => x.Entered), Participants = rows });
-});
-
-admin.MapPost("/validate", async (ValidateRequest req, AppDb db) =>
-{
-    var result = await TicketService.ValidateAsync(db, req.Code ?? "", req.EventId);
-    return Results.Ok(result);
 });
 
 app.Run();

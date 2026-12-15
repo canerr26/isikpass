@@ -10,6 +10,7 @@ public class AppDb : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Ticket>().HasIndex(t => t.Token).IsUnique();
         modelBuilder.Entity<Ticket>().HasIndex(t => t.Code).IsUnique();
         modelBuilder.Entity<Ticket>().HasIndex(t => t.RegistrationId).IsUnique();
     }

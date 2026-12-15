@@ -80,6 +80,8 @@
       <input id="name" />
       <label>E-posta</label>
       <input id="email" type="email" />
+      <label>Öğrenci numarası</label>
+      <input id="num" placeholder="22COMP1001" />
       <label>Ödeme / dekont numarası</label>
       <input id="ref" />
       <button id="regBtn">Kayıt ol</button>
@@ -132,6 +134,7 @@
         const body = {
           studentName: $("name").value,
           studentEmail: $("email").value,
+          studentNumber: $("num").value,
           paymentReference: $("ref").value,
         };
         const res = await fetch("/api/events/" + $("ev").value + "/register", {
@@ -166,8 +169,8 @@
                   let html = `<div class='box'><b>${esc(t.eventName)}</b><br>${STATUS_TR[t.status] || esc(t.status)}`;
                   if (t.status === "Rejected")
                     html += `<br>Neden: ${esc(t.rejectReason)}`;
-                  if (t.ticketCode) {
-                    html += `<img class='qr' src='/api/qr/${encodeURIComponent(t.ticketCode)}' alt='QR'><small>${esc(t.ticketCode)}</small>`;
+                  if (t.ticketId) {
+                    html += `<img class='qr' src='/api/tickets/${t.ticketId}/qr.png' alt='QR'><small>${esc(t.ticketCode)} · ${t.ticketStatus === "Used" ? "kullanıldı" : "geçerli"}</small>`;
                   }
                   return html + "</div>";
                 })

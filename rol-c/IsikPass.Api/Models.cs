@@ -1,8 +1,24 @@
+using System.Text.Json.Serialization;
+
 public static class PaymentStatus
 {
     public const string Pending = "Pending";
     public const string Approved = "Approved";
     public const string Rejected = "Rejected";
+}
+
+public static class TicketStatus
+{
+    public const string Active = "Active";
+    public const string Used = "Used";
+    public const string Void = "Void";
+}
+
+public static class ValidateResults
+{
+    public const string Valid = "VALID";
+    public const string AlreadyUsed = "ALREADY_USED";
+    public const string Invalid = "INVALID";
 }
 
 public class EventItem
@@ -22,6 +38,7 @@ public class Registration
     public int EventId { get; set; }
     public string StudentName { get; set; } = "";
     public string StudentEmail { get; set; } = "";
+    public string StudentNumber { get; set; } = "";
     public string PaymentReference { get; set; } = "";
     public string Status { get; set; } = PaymentStatus.Pending;
     public string? RejectReason { get; set; }
@@ -33,24 +50,32 @@ public class Ticket
     public int Id { get; set; }
     public int RegistrationId { get; set; }
     public int EventId { get; set; }
-    public string Code { get; set; } = "";
+    public string Token { get; set; } = "";   // QR'ın içindeki 256 bit gizli değer
+    public string Code { get; set; } = "";    // elle yazılan kısa kod, örnek: IP-7F3A-91C2
+    public string Status { get; set; } = TicketStatus.Active;
     public DateTime IssuedAt { get; set; } = DateTime.Now;
     public DateTime? UsedAt { get; set; }
 }
 
 public record EventInput(string Name, string? Description, string? Location, DateTime StartsAt, int Capacity, decimal Price);
-public record RegisterRequest(string StudentName, string StudentEmail, string? PaymentReference);
+public record RegisterRequest(string StudentName, string StudentEmail, string? StudentNumber, string? PaymentReference);
 public record RejectRequest(string? Reason);
-public record ValidateRequest(string Code, int? EventId);
-public record ValidateResult(string Status, string Message, string? StudentName, string? EventName, DateTime? UsedAt);
+public record ValidateRequest(string? TokenOrCode);
+
+// Sözleşmedeki cevap: { result, name?, studentNumber?, firstUsedAt? }. Boş alanlar JSON'a yazılmaz.
+public record ValidateResult(
+    string Result,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StudentNumber = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? FirstUsedAt = null);
 
 public static class EventRules
 {
     public static string? Check(EventInput input, bool isNew)
     {
-        if (string.IsNullOrWhiteSpace(input.Name)) return "Etkinlik adi boş olamaz.";
-        if (input.Capacity <= 0) return "Kapasite 0'dan büyük olmali.";
-        if (input.Price < 0) return "Ucret negatif olamaz.";
+        if (string.IsNullOrWhiteSpace(input.Name)) return "Etkinlik adı boş olamaz.";
+        if (input.Capacity <= 0) return "Kapasite 0'dan büyük olmalı.";
+        if (input.Price < 0) return "Ücret negatif olamaz.";
         if (isNew && input.StartsAt <= DateTime.Now) return "Tarih gelecekte olmalı.";
         return null;
     }
