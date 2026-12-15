@@ -1,3 +1,30 @@
 # IşıkPass
 
 IşıkPass bitirme projesinin reposu.
+
+## Web arayüzü
+
+Öğrenci ekranları ve kapı tarama sayfası `src/IsikPass.Web/wwwroot` içinde. Saf HTML/CSS/JS, derleme adımı yok. Backend'in döndürmesi gereken yanıt biçimleri [API-CONTRACT.md](API-CONTRACT.md) dosyasında.
+
+### Mock modda çalıştırma (backend gerekmez)
+
+```bash
+cd src/IsikPass.Web/wwwroot
+python -m http.server 8081
+```
+
+Tarayıcıda `http://localhost:8081` adresini aç. Python yoksa aynı klasörde `npx serve -l 8081` de çalışır.
+
+### Demo hesapları
+
+Şifre: `Demo1234`
+
+- Öğrenci: `ayse.demir@isik.edu.tr`
+- Etkinlik yöneticisi: `can.yildiz@isik.edu.tr`
+
+### USE_MOCK ayarı
+
+`src/IsikPass.Web/wwwroot/js/config.js` içindeki `USE_MOCK` ayarı:
+
+- `true`: Sunucu gerekmez. Veriler tarayıcının localStorage'ında tutulur. Sıfırlamak için konsolda `MockApi._reset()` çalıştırıp sayfayı yenile.
+- `false`: Sayfalar gerçek backend'in `/api` uç noktalarını çağırır.

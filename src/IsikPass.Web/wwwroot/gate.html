@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Validate Tickets – IşıkPass</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23e8a317%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2213%22 font-weight=%22800%22 text-anchor=%22middle%22 fill=%22%2314305c%22 font-family=%22Arial%22%3EIP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main>
+    <div class="page-head"><div><h1>Validate tickets</h1><p class="muted">Scan the QR code or type the ticket code. Compare the name with the ID card.</p></div></div>
+    <div id="alert"></div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="field" style="margin:0">
+        <label for="event">Event</label>
+        <select id="event"></select>
+      </div>
+    </div>
+    <div class="gate-grid">
+      <div class="stack">
+        <div class="card">
+          <h2>Camera</h2>
+          <div id="reader"><div class="camera-placeholder" id="camera-placeholder">Camera is off.</div></div>
+          <div class="row" style="margin-top:.75rem">
+            <button type="button" class="btn btn-primary" id="cam-start">Start camera</button>
+            <button type="button" class="btn btn-secondary hidden" id="cam-stop">Stop camera</button>
+            <label class="check small" style="margin:0 0 0 auto"><input type="checkbox" id="sound" checked> Sound</label>
+          </div>
+          <div id="cam-msg" class="small muted" style="margin-top:.5rem"></div>
+        </div>
+        <div class="card">
+          <h2>Type the ticket code</h2>
+          <form id="manual-form" class="manual-form" autocomplete="off">
+            <label for="code" class="hidden">Ticket code</label>
+            <input type="text" id="code" placeholder="IP-XXXX-XXXX" maxlength="100" aria-label="Ticket code">
+            <button type="submit" class="btn btn-primary" id="code-btn">Check</button>
+          </form>
+        </div>
+      </div>
+      <div class="stack">
+        <div id="result" class="result result-idle" role="status" aria-live="assertive">
+          <div class="result-symbol" aria-hidden="true">⌁</div>
+          <div class="result-word" style="font-size:1.4rem">Ready to scan</div>
+          <div class="result-detail">Select the event and scan a ticket.</div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent scans</h2><span class="counter" id="counter"></span></div>
+          <ul id="history" class="scan-history" style="margin-top:.75rem"></ul>
+        </div>
+        <div id="mock-codes"></div>
+      </div>
+    </div>
+  </main>
+  <script src="lib/qrcode.js"></script>
+  <script src="lib/html5-qrcode.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/mock-api.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pages/gate.js"></script>
+</body>
+</html>

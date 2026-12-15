@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Tickets – IşıkPass</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23e8a317%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2213%22 font-weight=%22800%22 text-anchor=%22middle%22 fill=%22%2314305c%22 font-family=%22Arial%22%3EIP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main>
+    <div class="page-head"><div><h1>My Tickets</h1><p class="muted">Your registrations, payments and QR tickets.</p></div>
+      <a href="events.html" class="btn btn-secondary">Find events</a></div>
+    <div id="alert"></div>
+    <div id="list" class="reg-list" aria-live="polite"></div>
+  </main>
+  <script src="lib/qrcode.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/mock-api.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pages/tickets.js"></script>
+</body>
+</html>
