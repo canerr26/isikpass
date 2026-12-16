@@ -30,8 +30,7 @@ public sealed class AuthService(AppDb db, IPasswordHasher<User> hasher, IOptions
             .ThrowIfAny();
 
         var exists = await db.Users.AnyAsync(u => u.Email == email || u.StudentNumber == number, ct);
-        DomainException.ThrowIfNot(!exists, "Account exists",
-            "An account with this e-mail address or student number already exists.");
+        if (exists) throw AccountExists();
 
         var user = new User
         {
@@ -44,7 +43,14 @@ public sealed class AuthService(AppDb db, IPasswordHasher<User> hasher, IOptions
         };
         user.PasswordHash = hasher.HashPassword(user, request.Password!);
         db.Users.Add(user);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            throw AccountExists(); // a parallel sign-up won the race; the unique index caught it
+        }
         return user.Id;
     }
 
@@ -67,6 +73,9 @@ public sealed class AuthService(AppDb db, IPasswordHasher<User> hasher, IOptions
 
     public Task<User?> FindAsync(int userId, CancellationToken ct) =>
         db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct);
+
+    private static DomainException AccountExists() =>
+        new("Account exists", "An account with this e-mail address or student number already exists.");
 
     private static string NormalizeEmail(string? email) => email?.Trim().ToLowerInvariant() ?? "";
 

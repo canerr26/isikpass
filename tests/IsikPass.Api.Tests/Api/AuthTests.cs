@@ -59,6 +59,17 @@ public class AuthTests : ApiTest
         Assert.Equal("Account exists", (await res.Json(HttpStatusCode.Conflict)).Str("title"));
     }
 
+    [Fact]
+    public async Task Parallel_sign_ups_create_one_account()
+    {
+        var results = await Task.WhenAll(Enumerable.Range(0, 6)
+            .Select(_ => App.Client().PostAsJsonAsync("/api/auth/register", NewStudent())));
+
+        Assert.Single(results, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.All(results.Where(r => r.StatusCode != HttpStatusCode.Created),
+            r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+    }
+
     [Theory]
     [InlineData(TestData.Student, "Wrong1234")]
     [InlineData("nobody@isik.edu.tr", TestData.Password)]
