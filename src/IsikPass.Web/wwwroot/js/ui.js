@@ -54,6 +54,16 @@ const UI = (() => {
     return el("span", { class: "badge " + s.cls }, s.text);
   };
 
+  // Calendar tile (month, day, weekday) shown next to events. The full date is written elsewhere for screen readers.
+  function dateBlock(iso) {
+    const d = new Date(iso);
+    return el("div", { class: "date-block", "aria-hidden": "true" },
+      el("span", { class: "date-month" }, d.toLocaleDateString("en-GB", { month: "short" })),
+      el("span", { class: "date-day" }, d.getDate()),
+      el("span", { class: "date-weekday" }, d.toLocaleDateString("en-GB", { weekday: "short" })));
+  }
+  const fmtClock = (s) => new Date(s).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
   // ---------- messages ----------
   function toast(message, kind) {
     let box = $("#toasts");
@@ -157,7 +167,7 @@ const UI = (() => {
     }
   }
 
-  return { el, $, param, fmtDateTime, fmtDate, fmtTime, fmtPrice, fmtRemaining, localToday, badge, toast, errorText,
+  return { el, $, param, fmtDateTime, fmtDate, fmtTime, fmtClock, fmtPrice, fmtRemaining, localToday, badge, dateBlock, toast, errorText,
     showAlert, clearFieldErrors, setFieldError, applyApiErrors, setBusy, renderHeader, requireUser, logout };
 })();
 window.UI = UI;

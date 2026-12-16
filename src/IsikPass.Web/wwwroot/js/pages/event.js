@@ -1,6 +1,6 @@
 // S4 – Event Details (UC4) and Register for Event (UC5)
 (async () => {
-  const { $, el, param, fmtDateTime, fmtPrice, badge, showAlert, errorText, toast, setBusy, requireUser } = UI;
+  const { $, el, param, fmtDateTime, fmtPrice, badge, dateBlock, showAlert, errorText, toast, setBusy, requireUser } = UI;
   await requireUser(["Student"], "events");
   const content = $("#content"), alertBox = $("#alert");
   const id = param("id");
@@ -39,19 +39,22 @@
     content.replaceChildren();
     if (e.status === "Cancelled") content.append(el("div", { class: "banner-cancelled", role: "alert" }, "✕ This event has been cancelled."));
     content.append(
+      el("section", { class: "event-hero" },
+        dateBlock(e.startDateTime),
+        el("div", {},
+          el("span", { class: "club" }, e.clubName),
+          el("h1", {}, e.title),
+          el("p", { class: "event-hero-meta" }, fmtDateTime(e.startDateTime), " · ", e.location))),
       el("div", { class: "detail-grid" },
         el("div", { class: "card" },
-          el("span", { class: "small", style: "font-weight:700;color:var(--navy-2);text-transform:uppercase" }, e.clubName),
-          el("h1", {}, e.title),
-          el("p", { class: "description", style: "margin-top:1rem" }, e.description)),
+          el("h2", {}, "About this event"),
+          el("p", { class: "description" }, e.description || "No description yet.")),
         el("aside", { class: "card" },
+          el("div", { class: "aside-price" }, fmtPrice(e.price)),
           el("dl", { class: "facts" },
-            el("dt", {}, "Date"), el("dd", {}, fmtDateTime(e.startDateTime)),
-            el("dt", {}, "Location"), el("dd", {}, e.location),
-            el("dt", {}, "Price"), el("dd", {}, fmtPrice(e.price)),
             el("dt", {}, "Seats"), el("dd", {}, remaining + " of " + e.capacity + " free"),
             el("dt", {}, "Register by"), el("dd", {}, fmtDateTime(e.registrationDeadline))),
-          el("hr", { style: "border:0;border-top:1px solid var(--line);margin:1rem 0" }),
+          el("hr"),
           action)));
   }
 

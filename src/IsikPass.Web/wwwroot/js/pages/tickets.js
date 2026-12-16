@@ -1,6 +1,6 @@
 // S6 – My Tickets (UC7 list, UC8 Cancel Registration)
 (async () => {
-  const { $, el, fmtDateTime, fmtPrice, fmtRemaining, badge, showAlert, errorText, toast, requireUser } = UI;
+  const { $, el, fmtDateTime, fmtPrice, fmtRemaining, badge, dateBlock, showAlert, errorText, toast, requireUser } = UI;
   await requireUser(["Student"], "tickets");
   const list = $("#list"), alertBox = $("#alert");
 
@@ -51,7 +51,8 @@
     }
 
     const card = el("div", { class: "card reg-item" },
-      el("div", { class: "stack", style: "--gap:.4rem" },
+      dateBlock(r.startDateTime),
+      el("div", { class: "stack" },
         el("div", { class: "row" }, badge(r.status),
           r.ticketStatus === "Used" ? badge("Used") : null,
           el("span", { class: "small muted" }, r.clubName)),

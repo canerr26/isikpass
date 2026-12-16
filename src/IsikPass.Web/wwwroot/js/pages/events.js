@@ -1,6 +1,6 @@
 // S3 – Event List (UC3)
 (async () => {
-  const { $, el, fmtDateTime, fmtPrice, showAlert, errorText, requireUser } = UI;
+  const { $, el, fmtDateTime, fmtClock, fmtPrice, dateBlock, showAlert, errorText, requireUser } = UI;
   await requireUser(["Student"], "events");
   const list = $("#list"), alertBox = $("#alert");
 
@@ -16,15 +16,17 @@
   }
 
   function card(e) {
-    return el("a", { href: "event.html?id=" + e.eventId, class: "card event-card" },
-      el("span", { class: "club" }, e.clubName),
-      el("h2", {}, e.title),
-      el("ul", { class: "event-meta" },
-        el("li", {}, fmtDateTime(e.startDateTime)),
-        el("li", {}, e.location)),
-      el("div", { class: "foot" },
+    return el("a", { href: "event.html?id=" + e.eventId, class: "event-row" },
+      dateBlock(e.startDateTime),
+      el("div", {},
+        el("span", { class: "club" }, e.clubName),
+        el("h2", {}, e.title),
+        el("p", { class: "event-meta" },
+          el("span", { class: "sr-only" }, fmtDateTime(e.startDateTime) + ", "), fmtClock(e.startDateTime), " · ", e.location)),
+      el("div", { class: "event-side" },
         el("span", { class: "price" }, fmtPrice(e.price)),
-        e.registrationOpen ? seatsLabel(e.remainingSeats) : el("span", { class: "seats none" }, "Registration closed")));
+        e.registrationOpen ? seatsLabel(e.remainingSeats) : el("span", { class: "seats none" }, "Registration closed")),
+      el("span", { class: "chevron", "aria-hidden": "true" }, "→"));
   }
 
   function filters() {
@@ -48,7 +50,7 @@
       if (my !== seq) return; // a newer search started
       alertBox.replaceChildren();
       if (!page.items.length) {
-        list.replaceChildren(el("div", { class: "card empty", style: "grid-column:1/-1" },
+        list.replaceChildren(el("div", { class: "card empty" },
           el("p", {}, "No events found."),
           el("button", { class: "btn btn-secondary", type: "button", onclick: clear }, "Clear filters")));
       } else {
