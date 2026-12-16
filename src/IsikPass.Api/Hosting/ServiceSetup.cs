@@ -1,0 +1,87 @@
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using IsikPass.Api.Data;
+using IsikPass.Api.Domain;
+using IsikPass.Api.Features.Auth;
+using IsikPass.Api.Web;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace IsikPass.Api.Hosting;
+
+public static class ServiceSetup
+{
+    public static IServiceCollection AddIsikPass(this IServiceCollection services, IConfiguration config, IWebHostEnvironment env)
+    {
+        services.Configure<AppOptions>(config.GetSection(AppOptions.Section));
+        var options = config.GetSection(AppOptions.Section).Get<AppOptions>() ?? new AppOptions();
+
+        services.AddDbContext<AppDb>(o => o.UseSqlite(ResolveDataSource(options.ConnectionString, env.ContentRootPath)));
+        services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.AddProblemDetails();
+        services.AddExceptionHandler<ProblemExceptionHandler>();
+        AddSecurity(services);
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<Clock>();
+        services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddScoped<AuthService>();
+        return services;
+    }
+
+    private static void AddSecurity(IServiceCollection services)
+    {
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
+        {
+            o.Cookie.Name = "IsikPass.Session";
+            o.Cookie.HttpOnly = true;
+            o.Cookie.SameSite = SameSiteMode.Strict;
+            o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            o.ExpireTimeSpan = TimeSpan.FromHours(8);
+            o.SlidingExpiration = true;
+            // An API answers with status codes instead of redirects.
+            o.Events.OnRedirectToLogin = ctx => SetStatus(ctx.Response, StatusCodes.Status401Unauthorized);
+            o.Events.OnRedirectToAccessDenied = ctx => SetStatus(ctx.Response, StatusCodes.Status403Forbidden);
+        });
+
+        services.AddAuthorizationBuilder()
+            .AddPolicy(Policies.Student, p => p.RequireRole(Policies.Student))
+            .AddPolicy(Policies.EventManager, p => p.RequireRole(Policies.EventManager));
+
+        // Slows down password guessing: a few login attempts per minute per client address.
+        services.AddRateLimiter(o =>
+        {
+            o.AddPolicy(AuthEndpoints.LoginRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = http.RequestServices.GetRequiredService<IOptions<AppOptions>>().Value.LoginAttemptsPerMinute,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
+            o.OnRejected = (ctx, _) => new ValueTask(Results.Problem(statusCode: StatusCodes.Status429TooManyRequests,
+                title: "Too many attempts", detail: "Too many login attempts. Wait a minute and try again.")
+                .ExecuteAsync(ctx.HttpContext));
+        });
+    }
+
+    private static Task SetStatus(HttpResponse response, int status)
+    {
+        response.StatusCode = status;
+        return Task.CompletedTask;
+    }
+
+    // Relative SQLite files live under the content root; the folder is created on demand.
+    private static string ResolveDataSource(string connectionString, string contentRoot)
+    {
+        var builder = new SqliteConnectionStringBuilder(connectionString);
+        if (builder.DataSource is not (":memory:" or "") && builder.Mode != SqliteOpenMode.Memory)
+        {
+            builder.DataSource = Path.GetFullPath(builder.DataSource, contentRoot);
+            Directory.CreateDirectory(Path.GetDirectoryName(builder.DataSource)!);
+        }
+        return builder.ToString();
+    }
+}

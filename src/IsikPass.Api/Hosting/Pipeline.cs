@@ -1,0 +1,34 @@
+using IsikPass.Api.Data;
+using IsikPass.Api.Features.Auth;
+using IsikPass.Api.Web;
+using Microsoft.EntityFrameworkCore;
+
+namespace IsikPass.Api.Hosting;
+
+public static class Pipeline
+{
+    public static WebApplication UseIsikPass(this WebApplication app)
+    {
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
+        app.UseCsrfGuard();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.UseRateLimiter();
+
+        var api = app.MapGroup("/api").RequireAuthorization();
+        api.MapAuthEndpoints();
+        return app;
+    }
+
+    // Creates the schema on first run. WAL lets readers work while one request writes.
+    public static async Task InitializeDatabaseAsync(this WebApplication app)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+        await db.Database.EnsureCreatedAsync();
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
+    }
+}
