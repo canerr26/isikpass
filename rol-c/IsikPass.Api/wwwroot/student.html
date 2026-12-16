@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>IşıkPass Öğrenci</title>
+    <title>IşıkPass Student</title>
     <style>
       body {
         font-family: Arial, sans-serif;
@@ -55,17 +55,17 @@
     </style>
   </head>
   <body>
-    <h1>IşıkPass Etkinlikler</h1>
+    <h1>IşıkPass Events</h1>
 
     <div class="box">
-      <h2>Etkinlikler</h2>
+      <h2>Events</h2>
       <table>
         <thead>
           <tr>
-            <th>Ad</th>
-            <th>Tarih</th>
-            <th>Ücret</th>
-            <th>Dolu / Kapasite</th>
+            <th>Name</th>
+            <th>Date</th>
+            <th>Price</th>
+            <th>Taken / Capacity</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -73,34 +73,34 @@
     </div>
 
     <div class="box">
-      <h2>Kayıt ol ve ödeme bildir</h2>
-      <label>Etkinlik</label>
+      <h2>Register and report payment</h2>
+      <label>Event</label>
       <select id="ev"></select>
-      <label>Ad Soyad</label>
+      <label>Full name</label>
       <input id="name" />
-      <label>E-posta</label>
+      <label>E-mail</label>
       <input id="email" type="email" />
-      <label>Öğrenci numarası</label>
+      <label>Student number</label>
       <input id="num" placeholder="22COMP1001" />
-      <label>Ödeme / dekont numarası</label>
+      <label>Payment / receipt number</label>
       <input id="ref" />
-      <button id="regBtn">Kayıt ol</button>
+      <button id="regBtn">Register</button>
       <div id="regMsg"></div>
     </div>
 
     <div class="box">
-      <h2>Biletlerim</h2>
-      <label>E-posta</label>
-      <input id="myEmail" type="email" value="ogrenci1@isikpass.local" />
-      <button id="myBtn">Biletlerimi göster</button>
+      <h2>My tickets</h2>
+      <label>E-mail</label>
+      <input id="myEmail" type="email" value="student1@isikpass.local" />
+      <button id="myBtn">Show my tickets</button>
       <div id="mine"></div>
     </div>
 
     <script>
-      const STATUS_TR = {
-        Pending: "Ödeme onayı bekleniyor",
-        Approved: "Onaylandı",
-        Rejected: "Reddedildi",
+      const STATUS_TEXT = {
+        Pending: "Waiting for payment approval",
+        Approved: "Approved",
+        Rejected: "Rejected",
       };
 
       function $(id) {
@@ -120,7 +120,7 @@
         const list = await (await fetch("/api/events")).json();
         $("rows").innerHTML = list
           .map(function (e) {
-            return `<tr><td>${esc(e.name)}</td><td>${new Date(e.startsAt).toLocaleString("tr-TR")}</td><td>${e.price} TL</td><td>${e.taken} / ${e.capacity}</td></tr>`;
+            return `<tr><td>${esc(e.name)}</td><td>${new Date(e.startsAt).toLocaleString("en-GB")}</td><td>${e.price} TL</td><td>${e.taken} / ${e.capacity}</td></tr>`;
           })
           .join("");
         $("ev").innerHTML = list
@@ -148,11 +148,11 @@
         } catch (e) {}
         if (res.ok) {
           $("regMsg").innerHTML =
-            `<p class='good'>Kaydın alındı. Yönetici ödemeyi onaylayınca biletin oluşacak.</p>`;
+            `<p class='good'>Your registration is received. Your ticket will be created when the admin approves the payment.</p>`;
           loadEvents();
         } else {
           $("regMsg").innerHTML =
-            `<p class='bad'>${esc((data && data.message) || "Bir hata oldu.")}</p>`;
+            `<p class='bad'>${esc((data && data.message) || "Something went wrong.")}</p>`;
         }
       }
 
@@ -163,14 +163,14 @@
         ).json();
         $("mine").innerHTML =
           list.length === 0
-            ? "<p>Kayıt bulunamadı.</p>"
+            ? "<p>No registration found.</p>"
             : list
                 .map(function (t) {
-                  let html = `<div class='box'><b>${esc(t.eventName)}</b><br>${STATUS_TR[t.status] || esc(t.status)}`;
+                  let html = `<div class='box'><b>${esc(t.eventName)}</b><br>${STATUS_TEXT[t.status] || esc(t.status)}`;
                   if (t.status === "Rejected")
-                    html += `<br>Neden: ${esc(t.rejectReason)}`;
+                    html += `<br>Reason: ${esc(t.rejectReason)}`;
                   if (t.ticketId) {
-                    html += `<img class='qr' src='/api/tickets/${t.ticketId}/qr.png' alt='QR'><small>${esc(t.ticketCode)} · ${t.ticketStatus === "Used" ? "kullanıldı" : "geçerli"}</small>`;
+                    html += `<img class='qr' src='/api/tickets/${t.ticketId}/qr.png' alt='QR'><small>${esc(t.ticketCode)} · ${t.ticketStatus === "Used" ? "used" : "valid"}</small>`;
                   }
                   return html + "</div>";
                 })

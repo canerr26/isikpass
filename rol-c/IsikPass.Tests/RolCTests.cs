@@ -5,7 +5,7 @@ using Xunit;
 
 public class RolCTests
 {
-    // Her test için bellekte geçici bir veritabanı açar, örnek verileri yükler, bitince kapatır.
+    // Opens a temporary in-memory database for each test, loads the seed data and closes it afterwards.
     private sealed class TestDb : IDisposable
     {
         private readonly SqliteConnection _conn;
@@ -33,10 +33,10 @@ public class RolCTests
         return db.Tickets.AsNoTracking().FirstAsync(t => t.Code == code);
     }
 
-    // ===== QR ve kod üretimi =====
+    // ===== QR and code generation =====
 
     [Fact]
-    public void Token_43_karakter_ve_URL_guvenlidir()
+    public void Token_is_43_chars_and_url_safe()
     {
         var token = QrService.NewToken();
         Assert.Equal(43, token.Length);
@@ -44,7 +44,7 @@ public class RolCTests
     }
 
     [Fact]
-    public void Tokenlar_benzersizdir()
+    public void Tokens_are_unique()
     {
         var set = new HashSet<string>();
         for (int i = 0; i < 1000; i++)
@@ -52,14 +52,14 @@ public class RolCTests
     }
 
     [Fact]
-    public void Kisa_kod_IP_XXXX_XXXX_bicimindedir()
+    public void Short_code_has_IP_XXXX_XXXX_format()
     {
         for (int i = 0; i < 200; i++)
             Assert.Matches("^IP-[0-9A-F]{4}-[0-9A-F]{4}$", QrService.NewCode());
     }
 
     [Fact]
-    public void Qr_gecerli_bir_png_resmi_olur()
+    public void Qr_is_a_valid_png_image()
     {
         var png = QrService.ToPng(QrService.NewToken());
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, png.Take(4).ToArray());
@@ -68,59 +68,59 @@ public class RolCTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void Bos_tokenla_qr_uretilemez(string token)
+    public void Qr_cannot_be_made_from_empty_token(string token)
     {
         Assert.Throws<ArgumentException>(() => QrService.ToPng(token));
     }
 
-    // ===== Etkinlik kuralları =====
+    // ===== Event rules =====
 
     [Fact]
-    public void Gecmis_tarihli_yeni_etkinlik_reddedilir()
+    public void New_event_in_the_past_is_rejected()
     {
         var input = new EventInput("Test", null, null, DateTime.Now.AddDays(-1), 10, 0);
         Assert.NotNull(EventRules.Check(input, true));
     }
 
     [Fact]
-    public void Gecmis_tarihli_etkinlik_duzenlemede_kabul_edilir()
+    public void Past_event_is_accepted_when_edited()
     {
         var input = new EventInput("Test", null, null, DateTime.Now.AddDays(-1), 10, 0);
         Assert.Null(EventRules.Check(input, false));
     }
 
     [Fact]
-    public void Kapasite_sifir_reddedilir()
+    public void Zero_capacity_is_rejected()
     {
         var input = new EventInput("Test", null, null, DateTime.Now.AddDays(1), 0, 0);
         Assert.NotNull(EventRules.Check(input, true));
     }
 
     [Fact]
-    public void Negatif_ucret_reddedilir()
+    public void Negative_price_is_rejected()
     {
         var input = new EventInput("Test", null, null, DateTime.Now.AddDays(1), 10, -5);
         Assert.NotNull(EventRules.Check(input, true));
     }
 
     [Fact]
-    public void Bos_etkinlik_adi_reddedilir()
+    public void Empty_event_name_is_rejected()
     {
         var input = new EventInput("   ", null, null, DateTime.Now.AddDays(1), 10, 0);
         Assert.NotNull(EventRules.Check(input, true));
     }
 
     [Fact]
-    public void Gecerli_etkinlik_kabul_edilir()
+    public void Valid_event_is_accepted()
     {
         var input = new EventInput("Test", null, null, DateTime.Now.AddDays(1), 10, 50);
         Assert.Null(EventRules.Check(input, true));
     }
 
-    // ===== Bilet oluşturma ve veritabanı kuralları =====
+    // ===== Ticket creation and database rules =====
 
     [Fact]
-    public async Task Yeni_bilet_token_ve_benzersiz_kod_alir()
+    public async Task New_ticket_gets_token_and_unique_code()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -137,7 +137,7 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task Demo_verisinde_sadece_onayli_kayitlarin_bileti_var()
+    public async Task Seed_data_has_tickets_only_for_approved_registrations()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -152,7 +152,7 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task Ayni_kayda_ikinci_bilet_eklenemez()
+    public async Task Second_ticket_for_same_registration_is_rejected()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -170,7 +170,7 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task Ayni_kisa_kod_iki_bilette_olamaz()
+    public async Task Same_short_code_cannot_be_on_two_tickets()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -188,10 +188,10 @@ public class RolCTests
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
-    // ===== Kapıda doğrulama =====
+    // ===== Validation at the gate =====
 
     [Fact]
-    public async Task Bilet_sadece_bir_kez_gecer()
+    public async Task Ticket_passes_only_once()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -212,7 +212,7 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task Gecen_bilet_Used_olur_ve_okutma_saati_yazilir()
+    public async Task Passed_ticket_becomes_Used_and_scan_time_is_stored()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -226,7 +226,7 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task Ikinci_okutmada_ilk_okutma_saati_korunur()
+    public async Task Second_scan_keeps_first_scan_time()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -242,7 +242,7 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task QR_tokeniyle_de_dogrulanir()
+    public async Task Ticket_is_also_validated_by_QR_token()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -257,7 +257,7 @@ public class RolCTests
     [InlineData("IP-CONC-0001")]
     [InlineData("ip-conc-0001")]
     [InlineData("  IP-CONC-0001  ")]
-    public async Task Kisa_kod_buyuk_kucuk_harf_ve_bosluktan_etkilenmez(string typed)
+    public async Task Short_code_ignores_case_and_spaces(string typed)
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -269,7 +269,7 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task Baska_etkinlikte_okutulan_bilet_INVALID_olur_ve_yanmaz()
+    public async Task Ticket_scanned_at_another_event_is_INVALID_and_not_burned()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -291,9 +291,9 @@ public class RolCTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("yok-boyle-bir-kod")]
+    [InlineData("no-such-code")]
     [InlineData("IP-0000-0000")]
-    public async Task Bos_ya_da_tanimsiz_kod_INVALID_olur(string? input)
+    public async Task Empty_or_unknown_code_is_INVALID(string? input)
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -305,7 +305,7 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task Iptal_edilmis_bilet_INVALID_olur()
+    public async Task Void_ticket_is_INVALID()
     {
         using var t = new TestDb();
         var db = t.Db;
@@ -320,9 +320,9 @@ public class RolCTests
     }
 
     [Fact]
-    public async Task Ayni_anda_okutulan_bilet_yalnizca_bir_kez_gecer()
+    public async Task Ticket_scanned_at_the_same_time_passes_only_once()
     {
-        // Gerçek bir dosya veritabanı gerekir: aynı anda birden çok bağlantı açılıyor.
+        // A real file database is needed: several connections are opened at the same time.
         var path = Path.Combine(Path.GetTempPath(), "isikpass-test-" + Guid.NewGuid().ToString("N") + ".db");
         var connectionString = "Data Source=" + path + ";Pooling=False";
         DbContextOptions<AppDb> NewOptions() => new DbContextOptionsBuilder<AppDb>().UseSqlite(connectionString).Options;
@@ -357,10 +357,10 @@ public class RolCTests
         }
     }
 
-    // ===== Sözleşmedeki cevap biçimi =====
+    // ===== Response format from the contract =====
 
     [Fact]
-    public void Dogrulama_cevabi_JSON_olarak_sozlesmedeki_alanlari_tasir()
+    public void Validation_response_JSON_has_the_contract_fields()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 

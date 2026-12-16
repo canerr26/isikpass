@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>IşıkPass Yönetici Paneli</title>
+    <title>IşıkPass Admin Panel</title>
     <style>
       body {
         font-family: Arial, sans-serif;
@@ -71,58 +71,58 @@
     </style>
   </head>
   <body>
-    <h1>IşıkPass Yönetici Paneli</h1>
+    <h1>IşıkPass Admin Panel</h1>
 
     <div id="login" class="box">
-      <p>Yönetici anahtarını yaz. Demo anahtarı: <b>isikpass-demo-2026</b></p>
-      <input id="key" type="password" placeholder="Yönetici anahtarı" />
-      <button id="loginBtn">Giriş</button>
+      <p>Enter the admin key. Demo key: <b>isikpass-demo-2026</b></p>
+      <input id="key" type="password" placeholder="Admin key" />
+      <button id="loginBtn">Log in</button>
       <div id="loginMsg" class="bad"></div>
     </div>
 
     <div id="app" class="hidden">
       <nav>
-        <button data-tab="events">Etkinlikler</button>
-        <button data-tab="payments">Bekleyen ödemeler</button>
-        <button data-tab="people">Katılımcılar</button>
-        <a href="gate.html" target="_blank">Kapı sayfası</a>
-        <a href="student.html" target="_blank">Öğrenci sayfası</a>
+        <button data-tab="events">Events</button>
+        <button data-tab="payments">Pending payments</button>
+        <button data-tab="people">Participants</button>
+        <a href="gate.html" target="_blank">Gate page</a>
+        <a href="student.html" target="_blank">Student page</a>
       </nav>
       <div id="msg"></div>
 
       <section id="events" class="box">
-        <h2>Etkinlik oluştur / düzenle</h2>
+        <h2>Create / edit event</h2>
         <input type="hidden" id="eid" />
         <div class="row">
-          <div><label>Ad</label><input id="name" /></div>
-          <div><label>Yer</label><input id="location" /></div>
+          <div><label>Name</label><input id="name" /></div>
+          <div><label>Location</label><input id="location" /></div>
         </div>
-        <label>Açıklama</label>
+        <label>Description</label>
         <textarea id="description" rows="2"></textarea>
         <div class="row">
           <div>
-            <label>Tarih ve saat</label
+            <label>Date and time</label
             ><input id="startsAt" type="datetime-local" />
           </div>
           <div>
-            <label>Kapasite</label
+            <label>Capacity</label
             ><input id="capacity" type="number" min="1" value="50" />
           </div>
           <div>
-            <label>Ücret (TL)</label
+            <label>Price (TL)</label
             ><input id="price" type="number" min="0" step="0.01" value="0" />
           </div>
         </div>
-        <button id="saveEvent">Kaydet</button>
-        <button id="clearEvent">Formu temizle</button>
-        <h2>Etkinlikler</h2>
+        <button id="saveEvent">Save</button>
+        <button id="clearEvent">Clear form</button>
+        <h2>Events</h2>
         <table>
           <thead>
             <tr>
-              <th>Ad</th>
-              <th>Tarih</th>
-              <th>Dolu / Kapasite</th>
-              <th>Ücret</th>
+              <th>Name</th>
+              <th>Date</th>
+              <th>Taken / Capacity</th>
+              <th>Price</th>
               <th></th>
             </tr>
           </thead>
@@ -131,14 +131,14 @@
       </section>
 
       <section id="payments" class="box hidden">
-        <h2>Bekleyen ödemeler</h2>
+        <h2>Pending payments</h2>
         <table>
           <thead>
             <tr>
-              <th>Öğrenci</th>
-              <th>E-posta</th>
-              <th>Etkinlik</th>
-              <th>Dekont no</th>
+              <th>Student</th>
+              <th>E-mail</th>
+              <th>Event</th>
+              <th>Receipt no</th>
               <th></th>
             </tr>
           </thead>
@@ -147,15 +147,15 @@
       </section>
 
       <section id="people" class="box hidden">
-        <h2>Katılımcılar</h2>
+        <h2>Participants</h2>
         <select id="peopleEvent"></select>
         <p id="peopleInfo"></p>
         <table>
           <thead>
             <tr>
-              <th>Ad</th>
-              <th>E-posta</th>
-              <th>Giriş</th>
+              <th>Name</th>
+              <th>E-mail</th>
+              <th>Entry</th>
             </tr>
           </thead>
           <tbody id="peopleRows"></tbody>
@@ -181,7 +181,7 @@
       }
 
       function fmt(d) {
-        return new Date(d).toLocaleString("tr-TR");
+        return new Date(d).toLocaleString("en-GB");
       }
 
       function flash(text, good) {
@@ -205,9 +205,9 @@
         try {
           data = await res.json();
         } catch (e) {}
-        if (res.status === 401) throw new Error("Yönetici anahtarı yanlış.");
+        if (res.status === 401) throw new Error("The admin key is wrong.");
         if (!res.ok)
-          throw new Error((data && data.message) || "Hata " + res.status);
+          throw new Error((data && data.message) || "Error " + res.status);
         return data;
       }
 
@@ -234,12 +234,12 @@
         if (tab === "people") run(loadPeopleEvents());
       }
 
-      // ----- Etkinlikler (C3) -----
+      // ----- Events (C3) -----
       async function loadEvents() {
         EVENTS = await api("/api/events");
         $("eventRows").innerHTML = EVENTS.map(function (e) {
           return `<tr><td>${esc(e.name)}</td><td>${fmt(e.startsAt)}</td><td>${e.taken} / ${e.capacity}</td><td>${e.price} TL</td>
-      <td><button data-act='edit' data-id='${e.id}'>Düzenle</button></td></tr>`;
+      <td><button data-act='edit' data-id='${e.id}'>Edit</button></td></tr>`;
         }).join("");
       }
 
@@ -270,7 +270,7 @@
 
       async function saveEvent() {
         if (!$("startsAt").value) {
-          flash("Tarih ve saat seç.", false);
+          flash("Select a date and time.", false);
           return;
         }
         const id = $("eid").value;
@@ -288,7 +288,7 @@
             id ? "PUT" : "POST",
             body,
           );
-          flash("Kaydedildi.", true);
+          flash("Saved.", true);
           clearForm();
           run(loadEvents());
         } catch (e) {
@@ -296,16 +296,16 @@
         }
       }
 
-      // ----- Ödemeler (C5) -----
+      // ----- Payments (C5) -----
       async function loadPayments() {
         const list = await api("/api/admin/payments");
         $("payRows").innerHTML =
           list.length === 0
-            ? `<tr><td colspan='5'>Bekleyen ödeme yok.</td></tr>`
+            ? `<tr><td colspan='5'>No pending payments.</td></tr>`
             : list
                 .map(function (p) {
                   return `<tr><td>${esc(p.studentName)}</td><td>${esc(p.studentEmail)}</td><td>${esc(p.eventName)}</td><td>${esc(p.paymentReference)}</td>
-          <td><button data-act='approve' data-id='${p.id}'>Onayla</button> <button data-act='reject' data-id='${p.id}'>Reddet</button></td></tr>`;
+          <td><button data-act='approve' data-id='${p.id}'>Approve</button> <button data-act='reject' data-id='${p.id}'>Reject</button></td></tr>`;
                 })
                 .join("");
       }
@@ -313,7 +313,7 @@
       async function approve(id) {
         try {
           await api("/api/admin/payments/" + id + "/approve", "POST");
-          flash("Onaylandı, bilet oluşturuldu.", true);
+          flash("Approved, ticket created.", true);
           run(loadPayments());
         } catch (e) {
           flash(e.message, false);
@@ -321,20 +321,20 @@
       }
 
       async function reject(id) {
-        const reason = prompt("Ret nedeni nedir?");
+        const reason = prompt("What is the rejection reason?");
         if (reason === null) return;
         try {
           await api("/api/admin/payments/" + id + "/reject", "POST", {
             reason: reason,
           });
-          flash("Reddedildi.", true);
+          flash("Rejected.", true);
           run(loadPayments());
         } catch (e) {
           flash(e.message, false);
         }
       }
 
-      // ----- Katılımcılar (C7) -----
+      // ----- Participants (C7) -----
       async function loadPeopleEvents() {
         const list = await api("/api/events");
         $("peopleEvent").innerHTML = list
@@ -350,15 +350,15 @@
         if (!id) return;
         const d = await api("/api/admin/events/" + id + "/participants");
         $("peopleInfo").textContent =
-          "Onaylı katılımcı: " + d.total + " · İçeri girenler: " + d.entered;
+          "Approved participants: " + d.total + " · Entered: " + d.entered;
         $("peopleRows").innerHTML = d.participants
           .map(function (p) {
-            return `<tr><td>${esc(p.studentName)}</td><td>${esc(p.studentEmail)}</td><td>${p.entered ? "Girdi " + fmt(p.usedAt) : "Girmedi"}</td></tr>`;
+            return `<tr><td>${esc(p.studentName)}</td><td>${esc(p.studentEmail)}</td><td>${p.entered ? "Entered " + fmt(p.usedAt) : "Not entered"}</td></tr>`;
           })
           .join("");
       }
 
-      // ----- Bağlantılar -----
+      // ----- Event handlers -----
       document.addEventListener("click", function (ev) {
         const b = ev.target.closest("button[data-act]");
         if (!b) return;
