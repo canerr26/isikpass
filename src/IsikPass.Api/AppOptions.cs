@@ -1,4 +1,4 @@
-namespace IsikPass.Api.Hosting;
+namespace IsikPass.Api;
 
 // Settings from the "IsikPass" section of appsettings.json.
 public sealed class AppOptions

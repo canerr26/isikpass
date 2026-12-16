@@ -12,7 +12,7 @@ public sealed class Event
     public DateTime RegistrationDeadline { get; set; }
     public decimal Price { get; set; }
     public int Capacity { get; set; }
-    public int ReservedSeats { get; set; } // changed only through atomic updates (Seats)
+    public int ReservedSeats { get; set; } // changed only by the atomic updates in Data/Queries
     public int PaymentWindowHours { get; set; } = 24;
     public string PaymentInstructions { get; set; } = "";
     public EventStatus Status { get; set; }

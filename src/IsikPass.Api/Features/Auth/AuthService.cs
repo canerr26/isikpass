@@ -1,7 +1,6 @@
 using System.Net.Mail;
 using IsikPass.Api.Data;
 using IsikPass.Api.Domain;
-using IsikPass.Api.Hosting;
 using IsikPass.Api.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +10,9 @@ namespace IsikPass.Api.Features.Auth;
 
 public sealed class AuthService(AppDb db, IPasswordHasher<User> hasher, IOptions<AppOptions> options, Clock clock)
 {
+    private static readonly User DummyUser = new() { FullName = "", Email = "" };
+    private static readonly Lazy<string> DummyHash = new(() => new PasswordHasher<User>().HashPassword(DummyUser, "not-a-password"));
+
     // Students sign up themselves; managers are created by the university.
     public async Task<int> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
@@ -59,7 +61,13 @@ public sealed class AuthService(AppDb db, IPasswordHasher<User> hasher, IOptions
     {
         var normalized = NormalizeEmail(email);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == normalized, ct);
-        if (user is null || string.IsNullOrEmpty(password)) return null;
+        if (string.IsNullOrEmpty(password)) return null;
+        if (user is null)
+        {
+            // Same hashing work as a real check, so timing does not reveal which e-mails exist.
+            hasher.VerifyHashedPassword(DummyUser, DummyHash.Value, password);
+            return null;
+        }
 
         var result = hasher.VerifyHashedPassword(user, user.PasswordHash, password);
         if (result == PasswordVerificationResult.Failed) return null;

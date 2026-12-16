@@ -1,4 +1,3 @@
-using IsikPass.Api.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace IsikPass.Api.Features.Registrations;
