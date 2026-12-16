@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>IşıkPass Kapı</title>
+    <title>IşıkPass Gate</title>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>
       body {
@@ -47,17 +47,17 @@
     </style>
   </head>
   <body>
-    <h1>Kapı: Bilet Kontrolü</h1>
+    <h1>Gate: Ticket Check</h1>
 
-    <label>Bu kapı hangi etkinlik için?</label>
+    <label>Which event is this gate for?</label>
     <select id="ev"></select>
 
     <div id="reader" style="margin-top: 10px"></div>
-    <button id="camBtn">Kamerayı aç</button>
+    <button id="camBtn">Open camera</button>
 
-    <p>Kamera çalışmazsa kodu elle yaz (örnek: IP-CONC-0001):</p>
+    <p>If the camera does not work, type the code by hand (example: IP-CONC-0001):</p>
     <input id="code" placeholder="IP-XXXX-XXXX" />
-    <button id="checkBtn">Kontrol et</button>
+    <button id="checkBtn">Check</button>
 
     <div id="result"></div>
 
@@ -91,7 +91,7 @@
         if (!code) return;
         const evId = $("ev").value;
         if (!evId) {
-          showResult("invalid", "Önce bu kapının etkinliğini seç.");
+          showResult("invalid", "First select the event of this gate.");
           return;
         }
         try {
@@ -103,7 +103,7 @@
           if (res.status === 401) {
             showResult(
               "invalid",
-              "Yönetici anahtarı yok. Önce admin.html sayfasından giriş yap.",
+              "No admin key. First log in on the admin.html page.",
             );
             return;
           }
@@ -112,23 +112,23 @@
             ? "<br>" + esc(r.name) + " · " + esc(r.studentNumber)
             : "";
           if (r.result === "VALID") {
-            showResult("valid", "GEÇERLİ ✓" + who);
+            showResult("valid", "VALID ✓" + who);
           } else if (r.result === "ALREADY_USED") {
             showResult(
               "used",
-              "DAHA ÖNCE KULLANILDI" +
+              "ALREADY USED" +
                 who +
                 "<br>" +
-                new Date(r.firstUsedAt).toLocaleTimeString("tr-TR"),
+                new Date(r.firstUsedAt).toLocaleTimeString("en-GB"),
             );
           } else {
             showResult(
               "invalid",
-              "GEÇERSİZ BİLET<br><small>Tanınmayan kod, iptal edilmiş bilet ya da başka etkinliğin bileti.</small>",
+              "INVALID TICKET<br><small>Unknown code, void ticket or a ticket of another event.</small>",
             );
           }
         } catch (e) {
-          showResult("invalid", "Sunucuya ulaşılamadı.");
+          showResult("invalid", "Could not reach the server.");
         }
       }
 
@@ -151,14 +151,14 @@
           );
           $("camBtn").style.display = "none";
         } catch (e) {
-          showResult("invalid", "Kamera açılamadı. Kodu elle yazabilirsin.");
+          showResult("invalid", "Could not open the camera. You can type the code by hand.");
         }
       }
 
       async function loadEvents() {
         const list = await (await fetch("/api/events")).json();
         $("ev").innerHTML =
-          `<option value=''>Etkinlik seç…</option>` +
+          `<option value=''>Select event…</option>` +
           list
             .map(function (e) {
               return `<option value='${e.id}'>${esc(e.name)}</option>`;

@@ -50,8 +50,8 @@ public class Ticket
     public int Id { get; set; }
     public int RegistrationId { get; set; }
     public int EventId { get; set; }
-    public string Token { get; set; } = "";   // QR'ın içindeki 256 bit gizli değer
-    public string Code { get; set; } = "";    // elle yazılan kısa kod, örnek: IP-7F3A-91C2
+    public string Token { get; set; } = "";   // the 256-bit secret inside the QR
+    public string Code { get; set; } = "";    // short code typed by hand, e.g. IP-7F3A-91C2
     public string Status { get; set; } = TicketStatus.Active;
     public DateTime IssuedAt { get; set; } = DateTime.Now;
     public DateTime? UsedAt { get; set; }
@@ -62,7 +62,7 @@ public record RegisterRequest(string StudentName, string StudentEmail, string? S
 public record RejectRequest(string? Reason);
 public record ValidateRequest(string? TokenOrCode);
 
-// Sözleşmedeki cevap: { result, name?, studentNumber?, firstUsedAt? }. Boş alanlar JSON'a yazılmaz.
+// Response from the contract: { result, name?, studentNumber?, firstUsedAt? }. Empty fields are not written to the JSON.
 public record ValidateResult(
     string Result,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null,
@@ -73,10 +73,10 @@ public static class EventRules
 {
     public static string? Check(EventInput input, bool isNew)
     {
-        if (string.IsNullOrWhiteSpace(input.Name)) return "Etkinlik adı boş olamaz.";
-        if (input.Capacity <= 0) return "Kapasite 0'dan büyük olmalı.";
-        if (input.Price < 0) return "Ücret negatif olamaz.";
-        if (isNew && input.StartsAt <= DateTime.Now) return "Tarih gelecekte olmalı.";
+        if (string.IsNullOrWhiteSpace(input.Name)) return "Event name cannot be empty.";
+        if (input.Capacity <= 0) return "Capacity must be greater than 0.";
+        if (input.Price < 0) return "Price cannot be negative.";
+        if (isNew && input.StartsAt <= DateTime.Now) return "The date must be in the future.";
         return null;
     }
 }

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 public static class TicketService
 {
-    // Yeni bilet hazırlar (token + benzersiz kısa kod). Kaydetmeyi çağıran yapar.
+    // Prepares a new ticket (token + unique short code). The caller saves it.
     public static async Task<Ticket> CreateAsync(AppDb db, int registrationId, int eventId)
     {
         string code;
@@ -21,8 +21,8 @@ public static class TicketService
         };
     }
 
-    // Kapıda biletin geçip geçmediğine karar verir. Sözleşme: VALID, ALREADY_USED ya da INVALID.
-    // tokenOrCode: QR'dan okunan 256 bit token ya da elle yazılan kısa kod (büyük/küçük harf fark etmez).
+    // Decides at the gate whether the ticket passes. Contract: VALID, ALREADY_USED or INVALID.
+    // tokenOrCode: the 256-bit token read from the QR, or the short code typed by hand (case does not matter).
     public static async Task<ValidateResult> ValidateAsync(AppDb db, int eventId, string? tokenOrCode)
     {
         var input = (tokenOrCode ?? "").Trim();
@@ -33,14 +33,14 @@ public static class TicketService
         var ticket = await db.Tickets.AsNoTracking()
             .FirstOrDefaultAsync(t => t.Token == input || t.Code == code);
 
-        // Tanınmayan, iptal edilmiş ya da başka etkinliğe ait bilet: geçersiz.
+        // Unknown, void or other-event ticket: invalid.
         if (ticket is null || ticket.EventId != eventId || ticket.Status == TicketStatus.Void)
             return new ValidateResult(ValidateResults.Invalid);
 
         var reg = await db.Registrations.AsNoTracking().FirstAsync(r => r.Id == ticket.RegistrationId);
 
-        // Tek sorguyla: bilet sadece hâlâ Active ise Used olur.
-        // İki kişi aynı anda okutsa bile yalnızca biri 1 satır değiştirebilir.
+        // In a single query: the ticket becomes Used only if it is still Active.
+        // Even if two people scan at the same time, only one of them can change the row.
         var now = DateTime.Now;
         var changed = await db.Tickets
             .Where(t => t.Id == ticket.Id && t.Status == TicketStatus.Active)
