@@ -36,6 +36,8 @@ public static class ServiceSetup
         services.AddScoped<EventQueries>();
         services.AddScoped<EventCommands>();
         services.AddScoped<RegistrationService>();
+        services.AddScoped<ReservationExpiry>();
+        services.AddHostedService<ExpiryWorker>();
         services.AddScoped<TicketIssuer>();
         services.AddScoped<PaymentService>();
         services.AddScoped<PaymentReview>();

@@ -28,6 +28,7 @@ public sealed class TestApp(IDictionary<string, string>? settings = null) : WebA
         builder.UseSetting("IsikPass:ConnectionString", $"Data Source={Path.Combine(folder, "test.db")}");
         builder.UseSetting("IsikPass:ReceiptFolder", ReceiptFolder);
         builder.UseSetting("IsikPass:LoginAttemptsPerMinute", "1000");
+        builder.UseSetting("IsikPass:ExpiryInterval", "00:00:00"); // tests run expiry on purpose
         foreach (var (key, value) in settings ?? new Dictionary<string, string>()) builder.UseSetting(key, value);
         builder.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(Time));
     }

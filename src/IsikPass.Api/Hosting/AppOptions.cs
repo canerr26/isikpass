@@ -10,6 +10,6 @@ public sealed class AppOptions
     public string TimeZone { get; set; } = "Europe/Istanbul";
     public string ReceiptFolder { get; set; } = "App_Data/receipts";
     public int LoginAttemptsPerMinute { get; set; } = 10;
-    public TimeSpan ExpiryInterval { get; set; } = TimeSpan.FromMinutes(1);
+    public TimeSpan ExpiryInterval { get; set; } = TimeSpan.FromMinutes(1); // zero turns the worker off
     public bool SeedDemoData { get; set; }
 }
