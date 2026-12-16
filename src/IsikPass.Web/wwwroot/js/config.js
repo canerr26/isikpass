@@ -2,7 +2,7 @@
 // USE_MOCK = true  → the pages work without a backend (data is kept in this browser's localStorage).
 // USE_MOCK = false → the pages call the real ASP.NET Core API under API_BASE (SDD Section 4).
 window.CONFIG = {
-  USE_MOCK: true,
+  USE_MOCK: false,
   API_BASE: "/api",
   // Only e-mail addresses of this domain may sign up (FR2). Confirm the real domain with the team.
   UNIVERSITY_EMAIL_DOMAIN: "isik.edu.tr",
