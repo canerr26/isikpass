@@ -4,6 +4,7 @@ using IsikPass.Api.Features.Clubs;
 using IsikPass.Api.Features.Events;
 using IsikPass.Api.Features.Payments;
 using IsikPass.Api.Features.Registrations;
+using IsikPass.Api.Features.Tickets;
 using IsikPass.Api.Web;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,7 @@ public static class Pipeline
         api.MapEventEndpoints();
         api.MapRegistrationEndpoints();
         api.MapPaymentEndpoints();
+        api.MapTicketEndpoints();
         return app;
     }
 

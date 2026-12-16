@@ -40,6 +40,8 @@ public static class ServiceSetup
         services.AddScoped<PaymentService>();
         services.AddScoped<PaymentReview>();
         services.AddSingleton<ReceiptStore>();
+        services.AddScoped<TicketService>();
+        services.AddScoped<GateService>();
         return services;
     }
 
