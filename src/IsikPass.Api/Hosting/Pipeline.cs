@@ -35,7 +35,7 @@ public static class Pipeline
         return app;
     }
 
-    // Creates the schema on first run and adds demo data in Development. WAL lets readers work while one request writes.
+    // Creates the schema, adds demo data in Development. WAL lets reads run during a write.
     public static async Task InitializeDatabaseAsync(this WebApplication app)
     {
         await using var scope = app.Services.CreateAsyncScope();
