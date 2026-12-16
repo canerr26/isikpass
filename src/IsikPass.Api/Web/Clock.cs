@@ -14,4 +14,8 @@ public sealed class Clock(TimeProvider time, IOptions<AppOptions> options)
 
     public DateTime StartOfDayUtc(DateOnly date) =>
         TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue), zone);
+
+    // Client times are UTC (contract); offsets are honoured, missing ones mean UTC.
+    public static DateTime AsUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }

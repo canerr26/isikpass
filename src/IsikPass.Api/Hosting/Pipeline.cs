@@ -1,5 +1,8 @@
 using IsikPass.Api.Data;
 using IsikPass.Api.Features.Auth;
+using IsikPass.Api.Features.Clubs;
+using IsikPass.Api.Features.Events;
+using IsikPass.Api.Features.Registrations;
 using IsikPass.Api.Web;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +23,9 @@ public static class Pipeline
 
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapAuthEndpoints();
+        api.MapClubEndpoints();
+        api.MapEventEndpoints();
+        api.MapRegistrationEndpoints();
         return app;
     }
 

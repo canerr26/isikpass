@@ -97,6 +97,12 @@ public sealed class Registration
     {
         DomainException.ThrowIfNot(IsActive && now < Event.StartsAt,
             "Cannot cancel", "This registration can no longer be cancelled.");
+        CancelWithEvent();
+    }
+
+    // Also used when the club cancels the whole event. Needs Ticket loaded.
+    public void CancelWithEvent()
+    {
         Status = RegistrationStatus.Cancelled;
         Ticket?.Void();
     }

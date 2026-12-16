@@ -3,6 +3,9 @@ using System.Threading.RateLimiting;
 using IsikPass.Api.Data;
 using IsikPass.Api.Domain;
 using IsikPass.Api.Features.Auth;
+using IsikPass.Api.Features.Events;
+using IsikPass.Api.Features.Registrations;
+using IsikPass.Api.Features.Tickets;
 using IsikPass.Api.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -29,6 +32,10 @@ public static class ServiceSetup
         services.AddSingleton<Clock>();
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<AuthService>();
+        services.AddScoped<EventQueries>();
+        services.AddScoped<EventCommands>();
+        services.AddScoped<RegistrationService>();
+        services.AddScoped<TicketIssuer>();
         return services;
     }
 
