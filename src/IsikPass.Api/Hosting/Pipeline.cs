@@ -19,7 +19,11 @@ public static class Pipeline
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseDefaultFiles();
-        app.UseStaticFiles();
+        // Browsers revalidate pages and scripts, so a new release shows at once.
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache"
+        });
         app.UseCsrfGuard();
         app.UseAuthentication();
         app.UseAuthorization();

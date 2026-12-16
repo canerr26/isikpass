@@ -20,8 +20,8 @@
       el("span", { class: "club" }, e.clubName),
       el("h2", {}, e.title),
       el("ul", { class: "event-meta" },
-        el("li", {}, "📅 ", fmtDateTime(e.startDateTime)),
-        el("li", {}, "📍 ", e.location)),
+        el("li", {}, fmtDateTime(e.startDateTime)),
+        el("li", {}, e.location)),
       el("div", { class: "foot" },
         el("span", { class: "price" }, fmtPrice(e.price)),
         e.registrationOpen ? seatsLabel(e.remainingSeats) : el("span", { class: "seats none" }, "Registration closed")));
