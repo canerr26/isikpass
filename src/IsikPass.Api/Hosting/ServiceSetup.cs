@@ -4,6 +4,7 @@ using IsikPass.Api.Data;
 using IsikPass.Api.Domain;
 using IsikPass.Api.Features.Auth;
 using IsikPass.Api.Features.Events;
+using IsikPass.Api.Features.Payments;
 using IsikPass.Api.Features.Registrations;
 using IsikPass.Api.Features.Tickets;
 using IsikPass.Api.Web;
@@ -36,6 +37,9 @@ public static class ServiceSetup
         services.AddScoped<EventCommands>();
         services.AddScoped<RegistrationService>();
         services.AddScoped<TicketIssuer>();
+        services.AddScoped<PaymentService>();
+        services.AddScoped<PaymentReview>();
+        services.AddSingleton<ReceiptStore>();
         return services;
     }
 
