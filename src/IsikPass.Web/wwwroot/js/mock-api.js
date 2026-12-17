@@ -184,6 +184,42 @@
     };
   }
 
+  // ---------- manager helpers ----------
+  function ownEvent(db, id) {
+    const m = currentUser(db, ["EventManager"]);
+    const ev = db.events.find((e) => e.eventId === Number(id) && e.clubId === m.clubId);
+    if (!ev) throw err(404, "Not found", "This event does not exist.");
+    return ev;
+  }
+  function ownPayment(db, paymentId) {
+    const m = currentUser(db, ["EventManager"]);
+    const p = db.payments.find((x) => x.paymentId === Number(paymentId));
+    const r = p && db.registrations.find((x) => x.registrationId === p.registrationId);
+    const ev = r && db.events.find((e) => e.eventId === r.eventId);
+    if (!p || ev.clubId !== m.clubId) throw err(404, "Not found", "Payment not found.");
+    return { p, r, ev };
+  }
+  function checkEventInput(i) {
+    const errors = {};
+    const t = now();
+    if (!i.title || !String(i.title).trim()) errors.title = ["Title is required (max. 200 characters)."];
+    if (!i.location || !String(i.location).trim()) errors.location = ["Location is required (max. 200 characters)."];
+    if (!(new Date(i.startDateTime) > t)) errors.startDateTime = ["The event must start in the future."];
+    if (!(new Date(i.registrationDeadline) > t) || new Date(i.registrationDeadline) > new Date(i.startDateTime))
+      errors.registrationDeadline = ["The deadline must be in the future and not after the start."];
+    if (!(i.price >= 0 && i.price <= 100000)) errors.price = ["Price must be between 0 and 100000."];
+    if (!(i.capacity > 0 && i.capacity <= 100000)) errors.capacity = ["Capacity must be between 1 and 100000."];
+    if (!(i.paymentWindowHours >= 1 && i.paymentWindowHours <= 168)) errors.paymentWindowHours = ["Payment window must be 1 to 168 hours."];
+    if (i.price > 0 && !(i.paymentInstructions || "").trim()) errors.paymentInstructions = ["Paid events need payment instructions."];
+    if (Object.keys(errors).length) throw err(400, "Validation failed", "Please correct the marked fields.", errors);
+  }
+  function eventFields(i) {
+    return { title: String(i.title).trim(), description: (i.description || "").trim(), location: String(i.location).trim(),
+      startDateTime: new Date(i.startDateTime).toISOString(), registrationDeadline: new Date(i.registrationDeadline).toISOString(),
+      price: Number(i.price), capacity: Number(i.capacity), paymentWindowHours: Number(i.paymentWindowHours),
+      paymentInstructions: (i.paymentInstructions || "").trim() };
+  }
+
   const MockApi = {
     // ---------- Account ----------
     register: withDb((db, d) => {
@@ -398,6 +434,119 @@
       log("VALID");
       return { result: "VALID", name: holder.fullName, studentNumber: holder.studentNumber };
     }, 300),
+
+    // ---------- Event manager panel (same rules as the real /api/manage endpoints) ----------
+    listManagedEvents: withDb((db) => {
+      const m = currentUser(db, ["EventManager"]);
+      return db.events.filter((e) => e.clubId === m.clubId)
+        .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime))
+        .map((e) => eventSummary(db, e));
+    }),
+
+    createEvent: withDb((db, input) => {
+      const m = currentUser(db, ["EventManager"]);
+      checkEventInput(input);
+      db.seq.event += 1;
+      const ev = Object.assign({ eventId: db.seq.event, clubId: m.clubId, reservedSeats: 0, status: "Draft" }, eventFields(input));
+      db.events.push(ev);
+      return { eventId: ev.eventId };
+    }, 400),
+
+    updateEvent: withDb((db, id, input) => {
+      const ev = ownEvent(db, id);
+      checkEventInput(input);
+      if (ev.status === "Cancelled") throw err(409, "Not possible", "A cancelled event cannot be changed.");
+      if (input.capacity < ev.reservedSeats) throw err(409, "Not possible", ev.reservedSeats + " seats are already taken; capacity cannot go below that.");
+      if (Number(input.price) !== ev.price && ev.reservedSeats > 0) throw err(409, "Not possible", "The price cannot change after students have registered.");
+      Object.assign(ev, eventFields(input));
+      return null;
+    }, 400),
+
+    publishEvent: withDb((db, id) => {
+      const ev = ownEvent(db, id);
+      if (ev.status !== "Draft") throw err(409, "Not possible", "Only a draft event can be published.");
+      ev.status = "Published";
+      return null;
+    }),
+
+    cancelEvent: withDb((db, id) => {
+      const ev = ownEvent(db, id);
+      if (ev.status === "Cancelled") throw err(409, "Not possible", "This event is already cancelled.");
+      ev.status = "Cancelled";
+      db.registrations.filter((r) => r.eventId === ev.eventId && isActiveReg(r)).forEach((r) => {
+        r.status = "Cancelled";
+        const tk = db.tickets.find((t) => t.registrationId === r.registrationId);
+        if (tk) tk.status = "Void";
+      });
+      return null;
+    }),
+
+    listPayments: withDb((db, status) => {
+      const m = currentUser(db, ["EventManager"]);
+      return db.payments
+        .map((p) => ({ p, r: db.registrations.find((x) => x.registrationId === p.registrationId) }))
+        .map((x) => Object.assign(x, { ev: db.events.find((e) => e.eventId === x.r.eventId), u: db.users.find((u) => u.userId === x.r.userId) }))
+        .filter((x) => x.ev.clubId === m.clubId && (!status || x.p.status === status))
+        .sort((a, b) => new Date(b.p.submittedAt) - new Date(a.p.submittedAt))
+        .map(({ p, r, ev, u }) => ({ paymentId: p.paymentId, registrationId: r.registrationId, eventId: ev.eventId,
+          eventTitle: ev.title, studentName: u.fullName, studentNumber: u.studentNumber, paymentCode: r.paymentCode,
+          amount: ev.price, method: p.method, payerName: p.payerName || null, referenceNo: p.referenceNo || null,
+          paymentDate: p.paymentDate || null, hasReceipt: !!p.receiptName, status: p.status,
+          reviewNote: p.reviewNote || null, submittedAt: p.submittedAt }));
+    }),
+
+    approvePayment: withDb((db, paymentId) => {
+      const { p, r } = ownPayment(db, paymentId);
+      if (p.status !== "Submitted" || r.status !== "PaymentSubmitted") throw err(409, "Not possible", "This payment is not waiting for review.");
+      p.status = "Approved"; p.reviewedAt = iso(now());
+      r.status = "Confirmed";
+      issueTicket(db, r);
+      return null;
+    }),
+
+    rejectPayment: withDb((db, paymentId, note) => {
+      if (!note || !String(note).trim()) throw err(400, "Validation failed", "Please correct the marked fields.", { note: ["Tell the student why the payment was rejected."] });
+      const { p, r } = ownPayment(db, paymentId);
+      if (p.status !== "Submitted" || r.status !== "PaymentSubmitted") throw err(409, "Not possible", "This payment is not waiting for review.");
+      p.status = "Rejected"; p.reviewNote = String(note).trim(); p.reviewedAt = iso(now());
+      if (new Date(r.paymentDeadline) < now()) {
+        r.status = "Expired";
+        const ev = db.events.find((e) => e.eventId === r.eventId);
+        ev.reservedSeats = Math.max(0, ev.reservedSeats - 1);
+      } else r.status = "PendingPayment";
+      return null;
+    }),
+
+    recordCash: withDb((db, registrationId) => {
+      const m = currentUser(db, ["EventManager"]);
+      const r = db.registrations.find((x) => x.registrationId === Number(registrationId));
+      const ev = r && db.events.find((e) => e.eventId === r.eventId);
+      if (!r || ev.clubId !== m.clubId) throw err(404, "Not found", "Registration not found.");
+      if (r.status !== "PendingPayment") throw err(409, "Not possible", "This registration is not waiting for payment.");
+      db.seq.payment += 1;
+      db.payments.push({ paymentId: db.seq.payment, registrationId: r.registrationId, method: "Cash",
+        status: "Approved", submittedAt: iso(now()) });
+      r.paymentMethod = "Cash"; r.status = "Confirmed";
+      issueTicket(db, r);
+      return null;
+    }),
+
+    receiptUrl: () => null, // the mock keeps no files
+
+    participants: withDb((db, eventId) => {
+      const ev = ownEvent(db, eventId);
+      const rows = db.registrations
+        .filter((r) => r.eventId === ev.eventId && r.status !== "Cancelled" && r.status !== "Expired")
+        .map((r) => {
+          const u = db.users.find((x) => x.userId === r.userId);
+          const tk = db.tickets.find((t) => t.registrationId === r.registrationId);
+          return { registrationId: r.registrationId, fullName: u.fullName, studentNumber: u.studentNumber, email: u.email,
+            status: r.status, ticketCode: tk ? tk.ticketCode : null, ticketStatus: tk ? tk.status : null, usedAt: tk ? tk.usedAt : null };
+        })
+        .sort((a, b) => a.fullName.localeCompare(b.fullName));
+      return { eventId: ev.eventId, title: ev.title, registered: rows.length,
+        checkedIn: rows.filter((x) => x.ticketStatus === "Used").length, participants: rows };
+    }),
 
     // ---------- Mock-only helpers (not part of the real API) ----------
     // Stand-in for the manager's approval screen, which belongs to Person C.

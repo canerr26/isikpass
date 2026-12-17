@@ -93,7 +93,20 @@ const RealApi = (() => {
     getTicket: (id) => request("GET", "/tickets/" + id),
     ticketQrUrl: async (id) => base() + "/tickets/" + id + "/qr.png",
     validateTicket: (eventId, tokenOrCode) =>
-      request("POST", "/events/" + eventId + "/validate", { tokenOrCode })
+      request("POST", "/events/" + eventId + "/validate", { tokenOrCode }),
+
+    // Event manager panel (manage.html): the club's own events, payments and participants
+    listManagedEvents: () => request("GET", "/manage/events"),
+    createEvent: (input) => request("POST", "/manage/events", input),
+    updateEvent: (id, input) => request("PUT", "/manage/events/" + id, input),
+    publishEvent: (id) => request("POST", "/manage/events/" + id + "/publish"),
+    cancelEvent: (id) => request("POST", "/manage/events/" + id + "/cancel"),
+    listPayments: (status) => request("GET", "/manage/payments" + qs({ status })),
+    approvePayment: (paymentId) => request("POST", "/manage/payments/" + paymentId + "/approve"),
+    rejectPayment: (paymentId, note) => request("POST", "/manage/payments/" + paymentId + "/reject", { note }),
+    recordCash: (registrationId) => request("POST", "/manage/registrations/" + registrationId + "/cash"),
+    receiptUrl: (paymentId) => base() + "/manage/payments/" + paymentId + "/receipt",
+    participants: (eventId) => request("GET", "/manage/events/" + eventId + "/participants")
   };
 })();
 

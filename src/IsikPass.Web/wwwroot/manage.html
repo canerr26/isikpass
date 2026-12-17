@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage – IşıkPass</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%2318181b%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2213%22 font-weight=%22800%22 text-anchor=%22middle%22 fill=%22%23f6f5f1%22 font-family=%22Arial%22%3EIP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Manage your club</h1>
+        <p class="muted">Review payments, create and publish events, and see who has come in.</p>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Manager sections">
+      <button type="button" class="tab" role="tab" id="tab-payments" aria-controls="panel-payments" data-tab="payments">Payments <span class="tab-count" id="pay-count"></span></button>
+      <button type="button" class="tab" role="tab" id="tab-events" aria-controls="panel-events" data-tab="events">Events</button>
+      <button type="button" class="tab" role="tab" id="tab-people" aria-controls="panel-people" data-tab="people">Participants</button>
+    </nav>
+
+    <div id="alert"></div>
+
+    <!-- Payments (UC11, UC12) -->
+    <section id="panel-payments" role="tabpanel" aria-labelledby="tab-payments" class="stack">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Bank transfers</h2>
+          <div class="field" style="margin:0;min-width:180px">
+            <label for="pay-filter" class="sr-only">Show</label>
+            <select id="pay-filter">
+              <option value="Submitted">To review</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+              <option value="">All</option>
+            </select>
+          </div>
+        </div>
+        <p class="small muted" style="margin:.5rem 0 0">Compare the payment code and the reference number with the bank statement before approving. Approving issues the student's QR ticket.</p>
+      </div>
+      <div id="pay-list" class="stack" aria-live="polite"></div>
+    </section>
+
+    <!-- Events (UC9, UC10) -->
+    <section id="panel-events" role="tabpanel" aria-labelledby="tab-events" class="stack hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0" id="form-title">New event</h2>
+          <button type="button" class="btn btn-secondary btn-sm hidden" id="form-reset">Cancel editing</button>
+        </div>
+        <form id="event-form" novalidate style="margin-top:1rem">
+          <input type="hidden" id="eventId">
+          <div class="two-col">
+            <div class="field"><label for="title">Title</label><input type="text" id="title" maxlength="200" required></div>
+            <div class="field"><label for="location">Location</label><input type="text" id="location" maxlength="200" required></div>
+          </div>
+          <div class="field"><label for="description">Description</label><textarea id="description" rows="3" maxlength="4000"></textarea></div>
+          <div class="two-col">
+            <div class="field"><label for="startDateTime">Starts at</label><input type="datetime-local" id="startDateTime" required></div>
+            <div class="field"><label for="registrationDeadline">Registration closes at</label><input type="datetime-local" id="registrationDeadline" required></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="price">Price (TL, 0 = free)</label><input type="number" id="price" min="0" step="0.01" value="0"></div>
+            <div class="field"><label for="capacity">Capacity</label><input type="number" id="capacity" min="1" step="1" value="50"></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="paymentWindowHours">Payment window (hours)</label><input type="number" id="paymentWindowHours" min="1" max="168" step="1" value="24"><div class="hint">How long a seat is held for an unpaid registration.</div></div>
+            <div class="field"><label for="paymentInstructions">Payment instructions</label><textarea id="paymentInstructions" rows="3" placeholder="Account holder, IBAN, where to pay cash"></textarea><div class="hint" id="instr-hint">Needed for paid events. Students see this on the payment page.</div></div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="save-btn">Save as draft</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Your club's events</h2>
+        <div id="event-list" class="stack" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Participants (UC13) -->
+    <section id="panel-people" role="tabpanel" aria-labelledby="tab-people" class="stack hidden">
+      <div class="card">
+        <div class="field" style="margin:0">
+          <label for="people-event">Event</label>
+          <select id="people-event"></select>
+        </div>
+        <div id="people-summary" class="row" style="margin-top:1rem"></div>
+      </div>
+      <div class="card" style="padding:0;overflow-x:auto">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Student no.</th><th>Status</th><th>Ticket</th><th>Entrance</th><th></th></tr></thead>
+          <tbody id="people-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="lib/qrcode.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/mock-api.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pages/manage.js"></script>
+</body>
+</html>
