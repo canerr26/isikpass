@@ -47,7 +47,13 @@ const UI = (() => {
     Expired:          { text: "Expired",           cls: "badge-muted" },
     Active:           { text: "Valid",             cls: "badge-ok" },
     Used:             { text: "Used",              cls: "badge-muted" },
-    Void:             { text: "Void",              cls: "badge-bad" }
+    Void:             { text: "Void",              cls: "badge-bad" },
+    // events and payments in the manager panel
+    Draft:            { text: "Draft",             cls: "badge-muted" },
+    Published:        { text: "Published",         cls: "badge-ok" },
+    Submitted:        { text: "To review",         cls: "badge-info" },
+    Approved:         { text: "Approved",          cls: "badge-ok" },
+    Rejected:         { text: "Rejected",          cls: "badge-bad" }
   };
   const badge = (status) => {
     const s = STATUS[status] || { text: status, cls: "badge-muted" };
@@ -128,7 +134,7 @@ const UI = (() => {
       links.push(["events.html", "Events", "events"], ["tickets.html", "My Tickets", "tickets"]);
     }
     if (user && user.role === "EventManager") {
-      links.push(["gate.html", "Validate Tickets", "gate"]);
+      links.push(["manage.html", "Manage", "manage"], ["gate.html", "Validate Tickets", "gate"]);
     }
     header.replaceChildren(
       el("div", { class: "header-inner" },
