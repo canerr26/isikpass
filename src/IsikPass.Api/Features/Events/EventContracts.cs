@@ -49,12 +49,13 @@ public sealed record EventInput(
     private DateTime StartsAt => Clock.AsUtc(StartDateTime);
     private DateTime Deadline => Clock.AsUtc(RegistrationDeadline);
 
-    public void Validate(DateTime now) => new FieldErrors()
+    // When editing, dates left unchanged may already be in the past, so typos can still be fixed late.
+    public void Validate(DateTime now, Event? existing = null) => new FieldErrors()
         .Check(Title?.Trim().Length is > 0 and <= 200, "title", "Title is required (max. 200 characters).")
         .Check(Location?.Trim().Length is > 0 and <= 200, "location", "Location is required (max. 200 characters).")
         .Check((Description?.Length ?? 0) <= 4000, "description", "Description is too long (max. 4000 characters).")
-        .Check(StartsAt > now, "startDateTime", "The event must start in the future.")
-        .Check(Deadline > now && Deadline <= StartsAt,
+        .Check(StartsAt > now || StartsAt == existing?.StartsAt, "startDateTime", "The event must start in the future.")
+        .Check((Deadline > now || Deadline == existing?.RegistrationDeadline) && Deadline <= StartsAt,
             "registrationDeadline", "The deadline must be in the future and not after the start.")
         .Check(Price is >= 0 and <= 100_000, "price", "Price must be between 0 and 100000.")
         .Check(Capacity is > 0 and <= 100_000, "capacity", "Capacity must be between 1 and 100000.")

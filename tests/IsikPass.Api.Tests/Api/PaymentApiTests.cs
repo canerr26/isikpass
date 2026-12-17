@@ -221,4 +221,19 @@ public class PaymentApiTests : ApiTest
         var student = await App.LoginAs(TestData.Student);
         await (await student.GetAsync("/api/manage/payments")).Status(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Payment_of_a_cancelled_registration_leaves_the_review_list()
+    {
+        var (client, registrationId) = await RegisterForPaidEvent();
+        await (await Submit(client, registrationId)).Status(HttpStatusCode.Created);
+        await (await client.DeleteAsync($"/api/registrations/{registrationId}")).Status(HttpStatusCode.NoContent);
+
+        var manager = await App.LoginAs(TestData.Manager);
+        var toReview = await (await manager.GetAsync("/api/manage/payments?status=Submitted")).Json();
+        Assert.Equal(0, toReview.GetArrayLength());
+
+        var all = await (await manager.GetAsync("/api/manage/payments")).Json();
+        Assert.Equal("Cancelled", Assert.Single(all.EnumerateArray()).Str("registrationStatus"));
+    }
 }

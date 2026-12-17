@@ -9,14 +9,16 @@ namespace IsikPass.Api.Features.Payments;
 // The club manager's side: review transfers and record cash. Other clubs' data reads as 404.
 public sealed class PaymentReview(AppDb db, Clock clock, TicketIssuer tickets, ReceiptStore receipts)
 {
+    // "Submitted" means still reviewable: a transfer whose registration was cancelled meanwhile is left out of that list.
     public Task<List<PaymentReviewItem>> ListAsync(int clubId, PaymentStatus? status, CancellationToken ct) =>
         db.Payments.AsNoTracking()
             .Where(p => p.Registration.Event.ClubId == clubId && (status == null || p.Status == status))
+            .Where(p => status != PaymentStatus.Submitted || p.Registration.Status == RegistrationStatus.PaymentSubmitted)
             .OrderByDescending(p => p.SubmittedAt).ThenByDescending(p => p.Id)
             .Select(p => new PaymentReviewItem(p.Id, p.RegistrationId, p.Registration.EventId, p.Registration.Event.Title,
                 p.Registration.User.FullName, p.Registration.User.StudentNumber, p.Registration.PaymentCode,
                 p.Registration.Event.Price, p.Method, p.PayerName, p.ReferenceNo, p.PaymentDate,
-                p.ReceiptFile != null, p.Status, p.ReviewNote, p.SubmittedAt))
+                p.ReceiptFile != null, p.Status, p.ReviewNote, p.SubmittedAt, p.Registration.Status))
             .ToListAsync(ct);
 
     // Approval confirms the seat and issues the ticket (FR14).

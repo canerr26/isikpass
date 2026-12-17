@@ -73,7 +73,9 @@
 
     const receipt = p.hasReceipt && Api.receiptUrl(p.paymentId);
     if (receipt) actions.append(el("a", { class: "btn btn-secondary btn-sm", href: receipt, target: "_blank", rel: "noopener" }, "View receipt"));
-    if (p.status === "Submitted") {
+    if (p.status === "Submitted" && p.registrationStatus === "Cancelled") {
+      actions.append(el("span", { class: "small muted" }, "Registration cancelled – a refund may be due."));
+    } else if (p.status === "Submitted") {
       const approve = el("button", { type: "button", class: "btn btn-primary btn-sm" }, "Approve");
       approve.addEventListener("click", async () => {
         setBusy(approve, true, "Approving…");

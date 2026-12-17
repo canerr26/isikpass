@@ -27,7 +27,7 @@ public static class ServiceSetup
         services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddProblemDetails();
         services.AddExceptionHandler<ProblemExceptionHandler>();
-        AddSecurity(services);
+        AddSecurity(services, env);
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<Clock>();
@@ -47,17 +47,19 @@ public static class ServiceSetup
         return services;
     }
 
-    private static void AddSecurity(IServiceCollection services)
+    private static void AddSecurity(IServiceCollection services, IWebHostEnvironment env)
     {
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
         {
             o.Cookie.Name = "IsikPass.Session";
             o.Cookie.HttpOnly = true;
             o.Cookie.SameSite = SameSiteMode.Strict;
-            o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            // Production runs on HTTPS only (see Pipeline), so the session cookie never travels in clear text there.
+            o.Cookie.SecurePolicy = env.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
             o.ExpireTimeSpan = TimeSpan.FromHours(8);
             o.SlidingExpiration = true;
             // An API answers with status codes instead of redirects.
+            o.Events.OnValidatePrincipal = Identity.ValidateAsync;
             o.Events.OnRedirectToLogin = ctx => SetStatus(ctx.Response, StatusCodes.Status401Unauthorized);
             o.Events.OnRedirectToAccessDenied = ctx => SetStatus(ctx.Response, StatusCodes.Status403Forbidden);
         });
@@ -66,7 +68,7 @@ public static class ServiceSetup
             .AddPolicy(Policies.Student, p => p.RequireRole(Policies.Student))
             .AddPolicy(Policies.EventManager, p => p.RequireRole(Policies.EventManager));
 
-        // Slows down password guessing: a few login attempts per minute per client address.
+        // Slows down password guessing and account probing: a few login or sign-up attempts per minute per client address.
         services.AddRateLimiter(o =>
         {
             o.AddPolicy(AuthEndpoints.LoginRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(

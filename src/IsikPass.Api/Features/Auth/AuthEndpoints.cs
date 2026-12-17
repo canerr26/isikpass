@@ -14,7 +14,8 @@ public static class AuthEndpoints
     public static void MapAuthEndpoints(this RouteGroupBuilder api)
     {
         var auth = api.MapGroup("/auth");
-        auth.MapPost("/register", Register).AllowAnonymous();
+        // Shares the login limit, so sign-ups cannot be used to probe which accounts exist at speed.
+        auth.MapPost("/register", Register).AllowAnonymous().RequireRateLimiting(LoginRateLimit);
         auth.MapPost("/login", Login).AllowAnonymous().RequireRateLimiting(LoginRateLimit);
         auth.MapPost("/logout", (Delegate)Logout).AllowAnonymous();
         auth.MapGet("/me", Me);

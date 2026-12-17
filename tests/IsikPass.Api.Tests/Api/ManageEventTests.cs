@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace IsikPass.Api.Tests.Api;
 
@@ -150,5 +151,75 @@ public class ManageEventTests : ApiTest
         Assert.Equal("Ayşe Demir", first.Str("fullName"));
         Assert.Equal("Active", first.Str("ticketStatus"));
         Assert.Matches("^IP-", first.Str("ticketCode"));
+    }
+
+    private async Task<object> SameDates(int eventId, decimal price, string description)
+    {
+        var manager = await App.LoginAs(TestData.Manager);
+        var e = await (await manager.GetAsync($"/api/events/{eventId}")).Json();
+        return new
+        {
+            title = e.Str("title"),
+            description,
+            location = e.Str("location"),
+            startDateTime = e.GetProperty("startDateTime").GetDateTime(),
+            registrationDeadline = e.GetProperty("registrationDeadline").GetDateTime(),
+            price,
+            capacity = e.Int("capacity"),
+            paymentWindowHours = e.Int("paymentWindowHours"),
+            paymentInstructions = price > 0 ? "IBAN TR00" : ""
+        };
+    }
+
+    [Fact]
+    public async Task Event_can_be_edited_after_its_deadline_when_dates_stay()
+    {
+        var manager = await App.LoginAs(TestData.Manager);
+        var input = await SameDates(World.ClosedEvent, 0, "Fixed a typo");
+        await (await manager.PutAsJsonAsync($"/api/manage/events/{World.ClosedEvent}", input)).Status(HttpStatusCode.NoContent);
+        Assert.Equal("Fixed a typo", (await (await manager.GetAsync($"/api/events/{World.ClosedEvent}")).Json()).Str("description"));
+    }
+
+    [Fact]
+    public async Task Earlier_start_pulls_in_open_payment_deadlines()
+    {
+        var student = await App.LoginAs(TestData.Student);
+        await (await student.PostAsJsonAsync($"/api/events/{World.PaidEvent}/registrations", new { })).Status(HttpStatusCode.Created);
+
+        var newStart = App.Now.AddHours(12);
+        var manager = await App.LoginAs(TestData.Manager);
+        await (await manager.PutAsJsonAsync($"/api/manage/events/{World.PaidEvent}", new
+        {
+            title = "Cyber Security CTF",
+            location = "Block A",
+            startDateTime = newStart,
+            registrationDeadline = App.Now.AddHours(6),
+            price = 150,
+            capacity = 40,
+            paymentWindowHours = 24,
+            paymentInstructions = "IBAN TR00"
+        })).Status(HttpStatusCode.NoContent);
+
+        var mine = (await (await student.GetAsync("/api/registrations/mine")).Json())[0];
+        Assert.Equal(newStart, mine.GetProperty("paymentDeadline").GetDateTime().ToUniversalTime(), TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task Session_ends_when_the_managers_club_changes()
+    {
+        var manager = await App.LoginAs(TestData.Manager);
+        await (await manager.GetAsync("/api/manage/events")).Status(HttpStatusCode.OK);
+
+        await App.Db(db => db.Users.Where(u => u.Email == TestData.Manager)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.ClubId, World.RoboticsClub)));
+        await (await manager.GetAsync("/api/manage/events")).Status(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Responses_carry_security_headers()
+    {
+        var res = await App.Client().GetAsync("/api/clubs");
+        Assert.Equal("nosniff", res.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Contains("frame-ancestors 'none'", res.Headers.GetValues("Content-Security-Policy").Single());
     }
 }
