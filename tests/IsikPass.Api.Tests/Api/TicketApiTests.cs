@@ -118,4 +118,16 @@ public class TicketApiTests : ApiTest
         Assert.Equal(100, log.RawInput.Length);
         Assert.Equal(ScanResult.Invalid, log.Result);
     }
+
+    [Fact]
+    public async Task Qr_token_is_logged_as_the_ticket_code()
+    {
+        var ticket = await TicketRow(await FreeTicket());
+        var manager = await App.LoginAs(TestData.Manager);
+        Assert.Equal("VALID", (await Scan(manager, World.FreeEvent, ticket.Token)).Str("result"));
+
+        var log = await App.Db(db => db.ScanLogs.SingleAsync());
+        Assert.Equal("QR " + ticket.Code, log.RawInput);
+        Assert.DoesNotContain(ticket.Token, log.RawInput);
+    }
 }

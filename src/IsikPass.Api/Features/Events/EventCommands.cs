@@ -21,13 +21,21 @@ public sealed class EventCommands(AppDb db, Clock clock)
     public async Task UpdateAsync(int clubId, int eventId, EventInput input, CancellationToken ct)
     {
         var ev = await FindOwnedAsync(clubId, eventId, ct);
-        input.Validate(clock.Now);
+        input.Validate(clock.Now, ev);
         DomainException.ThrowIfNot(ev.Status != EventStatus.Cancelled, "Not possible", "A cancelled event cannot be changed.");
         DomainException.ThrowIfNot(input.Capacity >= ev.ReservedSeats, "Not possible",
             $"{ev.ReservedSeats} seats are already taken; capacity cannot go below that.");
         DomainException.ThrowIfNot(input.Price == ev.Price || ev.ReservedSeats == 0, "Not possible",
             "The price cannot change after students have registered.");
         input.ApplyTo(ev);
+
+        // An earlier start also pulls in open payment deadlines (BR3).
+        var pending = await db.Registrations
+            .Where(r => r.EventId == eventId && r.Status == RegistrationStatus.PendingPayment && r.PaymentDeadline > ev.StartsAt)
+            .ToListAsync(ct);
+        pending.ForEach(r => r.PaymentDeadline = ev.StartsAt);
+
+        // ReservedSeats is a concurrency token, so a seat taken meanwhile turns this into a 409, not a capacity below the seats taken.
         await db.SaveChangesAsync(ct);
     }
 

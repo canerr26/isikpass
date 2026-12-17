@@ -22,9 +22,13 @@ Testler:
 dotnet test
 ```
 
-Backend kodu `src/IsikPass.Api` altında, özellik bazlı klasörlerle (`Features/Auth`, `Events`, `Registrations`, `Payments`, `Tickets`) düzenlendi. `rol-c/` klasöründeki eski prototipin yerini aldı.
+Backend kodu `src/IsikPass.Api` altında, özellik bazlı klasörlerle (`Features/Auth`, `Events`, `Registrations`, `Payments`, `Tickets`) düzenlendi.
 
-### Mock modda çalıştırma (backend gerekmez)
+### Production notları
+
+`ASPNETCORE_ENVIRONMENT=Production` ile çalışınca HTTPS zorunludur (HSTS, HTTPS yönlendirmesi, `Secure` oturum çerezi). Reverse proxy arkasında `X-Forwarded-For` / `X-Forwarded-Proto` yalnızca aynı makinedeki proxy'den kabul edilir. Şema `EnsureCreated` ile kurulur; şema değişirse veritabanı dosyasını silmek gerekir.
+
+## Mock modda çalıştırma (backend gerekmez)
 
 Önce `js/config.js` içinde `USE_MOCK: true` yap.
 

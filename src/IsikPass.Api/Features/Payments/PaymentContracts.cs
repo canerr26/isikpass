@@ -30,6 +30,6 @@ public sealed record PaymentCreated(int PaymentId);
 public sealed record PaymentReviewItem(
     int PaymentId, int RegistrationId, int EventId, string EventTitle, string StudentName, string? StudentNumber,
     string PaymentCode, decimal Amount, PaymentMethod Method, string? PayerName, string? ReferenceNo, DateOnly? PaymentDate,
-    bool HasReceipt, PaymentStatus Status, string? ReviewNote, DateTime SubmittedAt);
+    bool HasReceipt, PaymentStatus Status, string? ReviewNote, DateTime SubmittedAt, RegistrationStatus RegistrationStatus);
 
 public sealed record RejectPaymentRequest(string? Note);

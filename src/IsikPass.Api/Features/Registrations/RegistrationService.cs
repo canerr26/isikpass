@@ -83,7 +83,7 @@ public sealed class RegistrationService(AppDb db, Clock clock, TicketIssuer tick
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
         {
             throw new DomainException(AlreadyRegistered, AlreadyRegisteredDetail);
         }

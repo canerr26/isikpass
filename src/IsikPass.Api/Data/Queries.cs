@@ -1,4 +1,5 @@
 using IsikPass.Api.Domain;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace IsikPass.Api.Data;
@@ -17,6 +18,10 @@ public static class Queries
         await db.Events
             .Where(e => e.Id == eventId && e.ReservedSeats < e.Capacity)
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.ReservedSeats, e => e.ReservedSeats + 1), ct) == 1;
+
+    // True only when a unique index refused the row, so other database errors are not hidden as "already exists".
+    public static bool IsUniqueViolation(this DbUpdateException e) =>
+        e.InnerException is SqliteException { SqliteErrorCode: 19, SqliteExtendedErrorCode: 2067 or 1555 };
 
     public static Task ReleaseSeatAsync(this AppDb db, int eventId, CancellationToken ct) =>
         db.Events

@@ -487,12 +487,13 @@
         .map((p) => ({ p, r: db.registrations.find((x) => x.registrationId === p.registrationId) }))
         .map((x) => Object.assign(x, { ev: db.events.find((e) => e.eventId === x.r.eventId), u: db.users.find((u) => u.userId === x.r.userId) }))
         .filter((x) => x.ev.clubId === m.clubId && (!status || x.p.status === status))
+        .filter((x) => status !== "Submitted" || x.r.status === "PaymentSubmitted")
         .sort((a, b) => new Date(b.p.submittedAt) - new Date(a.p.submittedAt))
         .map(({ p, r, ev, u }) => ({ paymentId: p.paymentId, registrationId: r.registrationId, eventId: ev.eventId,
           eventTitle: ev.title, studentName: u.fullName, studentNumber: u.studentNumber, paymentCode: r.paymentCode,
           amount: ev.price, method: p.method, payerName: p.payerName || null, referenceNo: p.referenceNo || null,
           paymentDate: p.paymentDate || null, hasReceipt: !!p.receiptName, status: p.status,
-          reviewNote: p.reviewNote || null, submittedAt: p.submittedAt }));
+          reviewNote: p.reviewNote || null, submittedAt: p.submittedAt, registrationStatus: r.status }));
     }),
 
     approvePayment: withDb((db, paymentId) => {

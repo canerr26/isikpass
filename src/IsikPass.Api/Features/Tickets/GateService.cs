@@ -16,7 +16,7 @@ public sealed class GateService(AppDb db, Clock clock)
             throw new NotFoundException("This event does not exist.");
 
         var input = (tokenOrCode ?? "").Trim();
-        var (ticketId, result) = await CheckAsync(eventId, managerId, input, ct);
+        var (ticketId, loggedInput, result) = await CheckAsync(eventId, managerId, input, ct);
         db.ScanLogs.Add(new ScanLog
         {
             EventId = eventId,
@@ -24,25 +24,28 @@ public sealed class GateService(AppDb db, Clock clock)
             ScannedById = managerId,
             ScannedAt = clock.Now,
             Result = result.Result,
-            RawInput = input.Length > MaxLoggedInput ? input[..MaxLoggedInput] : input
+            RawInput = loggedInput.Length > MaxLoggedInput ? loggedInput[..MaxLoggedInput] : loggedInput
         });
         await db.SaveChangesAsync(ct);
         return result;
     }
 
-    private async Task<(int? TicketId, ValidationResult Result)> CheckAsync(int eventId, int managerId, string input, CancellationToken ct)
+    // The logged input never holds a ticket's secret QR token: a token scan is logged as its ticket code.
+    private async Task<(int? TicketId, string LoggedInput, ValidationResult Result)> CheckAsync(
+        int eventId, int managerId, string input, CancellationToken ct)
     {
         var invalid = new ValidationResult(ScanResult.Invalid);
-        if (input.Length == 0) return (null, invalid);
+        if (input.Length == 0) return (null, input, invalid);
 
         // QR token must match exactly; the typed code ignores case.
         var code = input.ToUpperInvariant();
         var ticket = await db.Tickets.AsNoTracking()
             .Where(t => t.Token == input || t.Code == code)
-            .Select(t => new { t.Id, t.Status, t.Registration.EventId, t.Registration.User.FullName, t.Registration.User.StudentNumber })
+            .Select(t => new { t.Id, t.Code, t.Status, t.Registration.EventId, t.Registration.User.FullName, t.Registration.User.StudentNumber })
             .FirstOrDefaultAsync(ct);
+        var logged = ticket is null || ticket.Code == code ? input : "QR " + ticket.Code;
         // Unknown, another event's (FR27) or void tickets are all simply invalid.
-        if (ticket is null || ticket.EventId != eventId || ticket.Status == TicketStatus.Void) return (ticket?.Id, invalid);
+        if (ticket is null || ticket.EventId != eventId || ticket.Status == TicketStatus.Void) return (ticket?.Id, logged, invalid);
 
         // One conditional update, so two gates scanning the same ticket cannot both let it in (FR26).
         var now = clock.Now;
@@ -52,12 +55,12 @@ public sealed class GateService(AppDb db, Clock clock)
                 .SetProperty(t => t.Status, TicketStatus.Used)
                 .SetProperty(t => t.UsedAt, now)
                 .SetProperty(t => t.UsedById, managerId), ct) == 1;
-        if (admitted) return (ticket.Id, new(ScanResult.Valid, ticket.FullName, ticket.StudentNumber));
+        if (admitted) return (ticket.Id, logged, new(ScanResult.Valid, ticket.FullName, ticket.StudentNumber));
 
         var current = await db.Tickets.AsNoTracking().Where(t => t.Id == ticket.Id)
             .Select(t => new { t.Status, t.UsedAt }).SingleAsync(ct);
         return current.Status == TicketStatus.Used
-            ? (ticket.Id, new(ScanResult.AlreadyUsed, ticket.FullName, ticket.StudentNumber, current.UsedAt))
-            : (ticket.Id, invalid);
+            ? (ticket.Id, logged, new(ScanResult.AlreadyUsed, ticket.FullName, ticket.StudentNumber, current.UsedAt))
+            : (ticket.Id, logged, invalid);
     }
 }

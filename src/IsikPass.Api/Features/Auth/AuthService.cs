@@ -49,7 +49,7 @@ public sealed class AuthService(AppDb db, IPasswordHasher<User> hasher, IOptions
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
         {
             throw AccountExists(); // a parallel sign-up won the race; the unique index caught it
         }

@@ -7,6 +7,7 @@ using IsikPass.Api.Features.Payments;
 using IsikPass.Api.Features.Registrations;
 using IsikPass.Api.Features.Tickets;
 using IsikPass.Api.Web;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,17 @@ public static class Pipeline
 {
     public static WebApplication UseIsikPass(this WebApplication app)
     {
+        // Behind a reverse proxy, take the client address and scheme from it (loopback proxies only by default).
+        app.UseForwardedHeaders(new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+        });
+        if (app.Environment.IsProduction())
+        {
+            app.UseHsts();
+            app.UseHttpsRedirection();
+        }
+        app.UseSecurityHeaders();
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseDefaultFiles();
