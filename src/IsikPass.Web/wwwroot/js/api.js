@@ -1,45 +1,43 @@
 // IşıkPass Web Client — API layer
-// Every page talks to the server only through window.Api.
-// The method names and paths follow SDD Section 4; response shapes are in API-CONTRACT.md.
+// Every page talks to the server only through window.Api. Response shapes are in API-CONTRACT.md.
 
 class ApiError extends Error {
   constructor(status, title, detail, errors) {
-    super(detail || title || ("HTTP " + status));
-    this.status = status;          // 400, 401, 403, 404, 409, 503 ...
+    super(detail || title || "HTTP " + status);
+    this.status = status;       // 0 = no connection, otherwise the HTTP status
     this.title = title || "";
     this.detail = detail || "";
-    this.errors = errors || {};    // field name -> [messages] (ASP.NET validation problem details)
+    this.errors = errors || {}; // field name -> [messages]
   }
 }
 window.ApiError = ApiError;
 
-const RealApi = (() => {
-  const base = () => window.CONFIG.API_BASE;
+window.Api = (() => {
+  const base = window.CONFIG.API_BASE;
 
   async function request(method, path, body) {
-    const opts = {
+    const options = {
       method,
-      credentials: "same-origin",                 // send the HttpOnly session cookie
-      headers: { "X-Requested-With": "IsikPass" } // custom header required for state changes (SDD 3.5.3, CSRF)
+      credentials: "same-origin",                  // sends the HttpOnly session cookie
+      headers: { "X-Requested-With": "IsikPass" }  // required by the server for state changes (CSRF)
     };
     if (body instanceof FormData) {
-      opts.body = body;                           // browser sets multipart boundary
+      options.body = body;                         // the browser sets the multipart boundary
     } else if (body !== undefined) {
-      opts.headers["Content-Type"] = "application/json";
-      opts.body = JSON.stringify(body);
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(body);
     }
 
     let res;
     try {
-      res = await fetch(base() + path, opts);
-    } catch (e) {
+      res = await fetch(base + path, options);
+    } catch {
       throw new ApiError(0, "Network error", "The server cannot be reached. Check the connection and try again.");
     }
-
     if (res.status === 204) return null;
+
     const isJson = (res.headers.get("Content-Type") || "").includes("json");
     const data = isJson ? await res.json().catch(() => null) : null;
-
     if (!res.ok) {
       const p = data || {};
       throw new ApiError(res.status, p.title, p.detail, p.errors);
@@ -47,68 +45,70 @@ const RealApi = (() => {
     return data;
   }
 
-  const qs = (params) => {
-    const u = new URLSearchParams();
+  const get = (path) => request("GET", path);
+  const post = (path, body) => request("POST", path, body);
+  const put = (path, body) => request("PUT", path, body);
+  const del = (path) => request("DELETE", path);
+
+  // Leaves out empty values: { q: "", page: 2 } -> "?page=2"
+  function query(params) {
+    const q = new URLSearchParams();
     Object.entries(params || {}).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== "") u.append(k, v);
+      if (v !== undefined && v !== null && v !== "") q.append(k, v);
     });
-    const s = u.toString();
+    const s = q.toString();
     return s ? "?" + s : "";
-  };
+  }
+
+  function paymentForm({ payerName, referenceNo, paymentDate, receipt }) {
+    const form = new FormData();
+    form.append("payerName", payerName);
+    form.append("referenceNo", referenceNo);
+    form.append("paymentDate", paymentDate);
+    if (receipt) form.append("receipt", receipt);
+    return form;
+  }
 
   return {
-    // Account & Access Management (SDD 4.2)
-    register: (data) => request("POST", "/auth/register", data),
-    login: (email, password) => request("POST", "/auth/login", { email, password }),
-    logout: () => request("POST", "/auth/logout"),
-    me: () => request("GET", "/auth/me"),
-    resendConfirmation: (email) => request("POST", "/auth/resend-confirmation", { email }),
+    // Accounts
+    register: (data) => post("/auth/register", data),
+    login: (email, password) => post("/auth/login", { email, password }),
+    logout: () => post("/auth/logout"),
+    me: () => get("/auth/me"),
 
-    // Event Management (SDD 4.3)
-    listClubs: () => request("GET", "/clubs"),
-    listEvents: (filters) => request("GET", "/events" + qs(filters)),
-    getEvent: (id) => request("GET", "/events/" + id),
-    myClubEvents: () => request("GET", "/events/mine"),
+    // Events
+    listClubs: () => get("/clubs"),
+    listEvents: (filters) => get("/events" + query(filters)),
+    getEvent: (id) => get("/events/" + id),
+    myClubEvents: () => get("/events/mine"),
 
-    // Registration Management (SDD 4.4)
-    registerForEvent: (eventId, paymentMethod) =>
-      request("POST", "/events/" + eventId + "/registrations", paymentMethod ? { paymentMethod } : {}),
-    myRegistrations: () => request("GET", "/registrations/mine"),
-    cancelRegistration: (id) => request("DELETE", "/registrations/" + id),
+    // Registrations
+    registerForEvent: (eventId) => post("/events/" + eventId + "/registrations", {}),
+    myRegistrations: () => get("/registrations/mine"),
+    cancelRegistration: (id) => del("/registrations/" + id),
 
-    // Payment Management (SDD 4.5)
-    getPaymentPage: (registrationId) => request("GET", "/registrations/" + registrationId + "/payment"),
-    setPaymentMethod: (registrationId, method) =>
-      request("PUT", "/registrations/" + registrationId + "/payment-method", { method }),
-    submitPayment: (registrationId, { payerName, referenceNo, paymentDate, receipt }) => {
-      const fd = new FormData();
-      fd.append("payerName", payerName);
-      fd.append("referenceNo", referenceNo);
-      fd.append("paymentDate", paymentDate);
-      if (receipt) fd.append("receipt", receipt);
-      return request("POST", "/registrations/" + registrationId + "/payment", fd);
-    },
+    // Payments
+    getPaymentPage: (registrationId) => get("/registrations/" + registrationId + "/payment"),
+    setPaymentMethod: (registrationId, method) => put("/registrations/" + registrationId + "/payment-method", { method }),
+    submitPayment: (registrationId, data) => post("/registrations/" + registrationId + "/payment", paymentForm(data)),
 
-    // Ticketing & QR Validation (SDD 4.6)
-    getTicket: (id) => request("GET", "/tickets/" + id),
-    ticketQrUrl: async (id) => base() + "/tickets/" + id + "/qr.png",
-    validateTicket: (eventId, tokenOrCode) =>
-      request("POST", "/events/" + eventId + "/validate", { tokenOrCode }),
+    // Tickets
+    getTicket: (id) => get("/tickets/" + id),
+    ticketQrUrl: (id) => base + "/tickets/" + id + "/qr.png",
+    validateTicket: (eventId, tokenOrCode) => post("/events/" + eventId + "/validate", { tokenOrCode }),
 
-    // Event manager panel (manage.html): the club's own events, payments and participants
-    listManagedEvents: () => request("GET", "/manage/events"),
-    createEvent: (input) => request("POST", "/manage/events", input),
-    updateEvent: (id, input) => request("PUT", "/manage/events/" + id, input),
-    publishEvent: (id) => request("POST", "/manage/events/" + id + "/publish"),
-    cancelEvent: (id) => request("POST", "/manage/events/" + id + "/cancel"),
-    listPayments: (status) => request("GET", "/manage/payments" + qs({ status })),
-    approvePayment: (paymentId) => request("POST", "/manage/payments/" + paymentId + "/approve"),
-    rejectPayment: (paymentId, note) => request("POST", "/manage/payments/" + paymentId + "/reject", { note }),
-    recordCash: (registrationId) => request("POST", "/manage/registrations/" + registrationId + "/cash"),
-    receiptUrl: (paymentId) => base() + "/manage/payments/" + paymentId + "/receipt",
-    participants: (eventId) => request("GET", "/manage/events/" + eventId + "/participants")
+    // Event manager panel: the club's own events, payments and participants
+    listManagedEvents: () => get("/manage/events"),
+    getManagedEvent: (id) => get("/manage/events/" + id),
+    createEvent: (input) => post("/manage/events", input),
+    updateEvent: (id, input) => put("/manage/events/" + id, input),
+    publishEvent: (id) => post("/manage/events/" + id + "/publish"),
+    cancelEvent: (id) => post("/manage/events/" + id + "/cancel"),
+    listPayments: (status) => get("/manage/payments" + query({ status })),
+    approvePayment: (paymentId) => post("/manage/payments/" + paymentId + "/approve"),
+    rejectPayment: (paymentId, note) => post("/manage/payments/" + paymentId + "/reject", { note }),
+    recordCash: (registrationId) => post("/manage/registrations/" + registrationId + "/cash"),
+    receiptUrl: (paymentId) => base + "/manage/payments/" + paymentId + "/receipt",
+    participants: (eventId) => get("/manage/events/" + eventId + "/participants")
   };
 })();
-
-// Pick the implementation once. mock-api.js must be loaded before this file when USE_MOCK is true.
-window.Api = window.CONFIG.USE_MOCK ? window.MockApi : RealApi;

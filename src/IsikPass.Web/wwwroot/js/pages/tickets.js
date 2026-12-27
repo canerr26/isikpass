@@ -60,8 +60,7 @@
         el("div", { class: "small muted" }, fmtDateTime(r.startDateTime), " · ", r.location, " · ", fmtPrice(r.price)),
         statusLine(r),
         r.rejectionNote && r.status === "PendingPayment"
-          ? el("div", { class: "note" }, el("strong", {}, "Payment rejected: "), r.rejectionNote) : null,
-        mockTools(r)),
+          ? el("div", { class: "note" }, el("strong", {}, "Payment rejected: "), r.rejectionNote) : null),
       actions);
     return card;
   }
@@ -76,25 +75,6 @@
       toast("Registration cancelled.", "ok");
       load();
     } catch (e) { toast(errorText(e), "error"); load(); }
-  }
-
-  // Mock mode only: buttons that stand in for the Event Manager's actions (Person C's panel),
-  // so the student flow can be shown end to end without the manager screens.
-  function mockTools(r) {
-    if (!CONFIG.USE_MOCK) return null;
-    const btns = [];
-    const act = (label, fn) => el("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: async () => {
-      try { await fn(); toast("Manager action simulated.", "ok"); load(); } catch (e) { toast(errorText(e), "error"); }
-    } }, label);
-    if (r.status === "PaymentSubmitted") {
-      btns.push(act("Approve payment", () => Api._approveLatestPayment(r.registrationId)));
-      btns.push(act("Reject payment", () => Api._rejectLatestPayment(r.registrationId, "Wrong reference code")));
-    }
-    if (r.status === "PendingPayment" && r.paymentMethod === "Cash") {
-      btns.push(act("Record cash payment", () => Api._recordCash(r.registrationId)));
-    }
-    if (!btns.length) return null;
-    return el("div", { class: "mock-tools row" }, el("strong", {}, "Demo · manager:"), ...btns);
   }
 
   load();

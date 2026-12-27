@@ -7,10 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IsikPass.Api.Web;
 
+// One authorization policy per role, named after the role.
 public static class Policies
 {
     public const string Student = nameof(Role.Student);
     public const string EventManager = nameof(Role.EventManager);
+    public const string Administrator = nameof(Role.Administrator);
 }
 
 // Reads and writes the claims kept in the session cookie.

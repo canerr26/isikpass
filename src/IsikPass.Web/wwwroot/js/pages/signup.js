@@ -1,6 +1,6 @@
 // S2 – Sign Up (UC1)
 (() => {
-  const { $, setBusy, showAlert, clearFieldErrors, setFieldError, applyApiErrors, renderHeader } = UI;
+  const { $, setBusy, showAlert, showFieldErrors, applyApiErrors, renderHeader } = UI;
   renderHeader(null);
   const form = $("#signup-form"), btn = $("#signup-btn"), alertBox = $("#alert");
   const domain = "@" + CONFIG.UNIVERSITY_EMAIL_DOMAIN;
@@ -24,7 +24,6 @@
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     alertBox.replaceChildren();
-    clearFieldErrors(form);
     const d = {
       fullName: $("#fullName").value.trim(),
       studentNumber: $("#studentNumber").value.trim(),
@@ -33,12 +32,7 @@
       password: $("#password").value,
       privacyAccepted: $("#privacyAccepted").checked
     };
-    const errs = validate(d);
-    if (Object.keys(errs).length) {
-      Object.entries(errs).forEach(([f, m]) => setFieldError(form, f, m));
-      form.querySelector("[aria-invalid=true]").focus();
-      return;
-    }
+    if (showFieldErrors(form, validate(d))) return;
     setBusy(btn, true, "Creating account…");
     try {
       await Api.register(d);

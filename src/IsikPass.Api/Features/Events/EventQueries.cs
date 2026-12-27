@@ -57,6 +57,15 @@ public sealed class EventQueries(AppDb db, Clock clock)
         return new EventDetail(ev, clock.Now, mine);
     }
 
+    // The stored values of an event, so the manager's form can be filled for editing.
+    public async Task<EventInput> GetForEditAsync(int clubId, int eventId, CancellationToken ct) =>
+        await db.Events.AsNoTracking()
+            .Where(e => e.Id == eventId && e.ClubId == clubId)
+            .Select(e => new EventInput(e.Title, e.Description, e.Location, e.StartsAt, e.RegistrationDeadline,
+                e.Price, e.Capacity, e.PaymentWindowHours, e.PaymentInstructions))
+            .FirstOrDefaultAsync(ct)
+        ?? throw new NotFoundException("This event does not exist.");
+
     // A club's events; the gate page asks only for published ones.
     public async Task<List<EventSummary>> ForClubAsync(int clubId, bool publishedOnly, CancellationToken ct)
     {

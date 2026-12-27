@@ -1,7 +1,7 @@
 // S5 – Payment (UC5 step 4, UC6 Submit Payment Information)
 (async () => {
-  const { $, el, param, fmtDateTime, fmtPrice, fmtRemaining, badge, showAlert, errorText, toast,
-    setBusy, clearFieldErrors, setFieldError, applyApiErrors, requireUser } = UI;
+  const { $, el, param, fmtDateTime, fmtPrice, fmtRemaining, localToday, badge, showAlert, errorText, toast,
+    setBusy, showFieldErrors, applyApiErrors, requireUser } = UI;
   await requireUser(["Student"], "tickets");
   const content = $("#content"), alertBox = $("#alert");
   const regId = param("registrationId");
@@ -92,7 +92,7 @@
       return;
     }
 
-    const today = UI.localToday();
+    const today = localToday();
     const form = el("form", { novalidate: true },
       el("p", {}, "1. Transfer ", el("strong", {}, fmtPrice(data.amount)), " to the club:"),
       instr,
@@ -117,7 +117,6 @@
 
   async function submit(form) {
     alertBox.replaceChildren();
-    clearFieldErrors(form);
     const d = {
       payerName: $("#payerName").value.trim(),
       referenceNo: $("#referenceNo").value.trim(),
@@ -128,16 +127,12 @@
     if (!d.payerName) errs.payerName = "Enter the name on the transfer.";
     if (!d.referenceNo) errs.referenceNo = "The reference number is needed to find your transfer.";
     if (!d.paymentDate) errs.paymentDate = "Enter the payment date.";
-    else if (d.paymentDate > UI.localToday()) errs.paymentDate = "The payment date cannot be in the future.";
+    else if (d.paymentDate > localToday()) errs.paymentDate = "The payment date cannot be in the future.";
     if (d.receipt) {
       if (!CONFIG.RECEIPT_TYPES.includes(d.receipt.type)) errs.receipt = "Only PDF, JPG or PNG files are accepted.";
       else if (d.receipt.size > CONFIG.RECEIPT_MAX_BYTES) errs.receipt = "The file is larger than 5 MB.";
     }
-    if (Object.keys(errs).length) {
-      Object.entries(errs).forEach(([f, m]) => setFieldError(form, f, m));
-      form.querySelector("[aria-invalid=true]").focus();
-      return;
-    }
+    if (showFieldErrors(form, errs)) return;
     const btn = form.querySelector("button[type=submit]");
     setBusy(btn, true, "Sending…");
     try {

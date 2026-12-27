@@ -1,20 +1,10 @@
 // S1 – Log In (UC2)
 (() => {
-  const { $, el, setBusy, showAlert, errorText, renderHeader, param } = UI;
+  const { $, setBusy, showAlert, errorText, renderHeader, homeFor, param } = UI;
   renderHeader(null);
   const form = $("#login-form"), btn = $("#login-btn"), alertBox = $("#alert");
 
-  if (param("registered")) showAlert(alertBox, CONFIG.USE_MOCK
-    ? "Account created. You can log in now."
-    : "Account created. Open the confirmation link in your e-mail, then log in.", "ok");
-
-  if (CONFIG.USE_MOCK) {
-    $("#demo-hint").replaceChildren(el("div", { class: "demo-hint" },
-      el("strong", {}, "Demo accounts"), el("br"),
-      "Student: ayse.demir@isik.edu.tr", el("br"),
-      "Event Manager: can.yildiz@isik.edu.tr", el("br"),
-      "Password: Demo1234"));
-  }
+  if (param("registered")) showAlert(alertBox, "Account created. You can log in now.", "ok");
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -25,8 +15,8 @@
     try {
       const res = await Api.login(email, password);
       const next = param("next");
-      // only allow relative page names as redirect target
-      location.href = next && /^[a-z]+\.html(\?[\w=&%-]*)?$/i.test(next) ? next : (res.startPage || "events.html");
+      // Only plain page names are accepted as a redirect target.
+      location.href = next && /^[a-z]+\.html(\?[\w=&%-]*)?$/i.test(next) ? next : (res.startPage || homeFor(res.role));
     } catch (e) {
       // Generic message: do not reveal which field was wrong (UC2, 2a)
       showAlert(alertBox, e.status === 401 ? "E-mail address or password is wrong." : errorText(e));

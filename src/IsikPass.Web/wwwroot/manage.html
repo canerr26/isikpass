@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Manage – IşıkPass</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%2318181b%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2213%22 font-weight=%22800%22 text-anchor=%22middle%22 fill=%22%23f6f5f1%22 font-family=%22Arial%22%3EIP%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
@@ -69,7 +69,7 @@
           </div>
           <div class="two-col">
             <div class="field"><label for="paymentWindowHours">Payment window (hours)</label><input type="number" id="paymentWindowHours" min="1" max="168" step="1" value="24"><div class="hint">How long a seat is held for an unpaid registration.</div></div>
-            <div class="field"><label for="paymentInstructions">Payment instructions</label><textarea id="paymentInstructions" rows="3" placeholder="Account holder, IBAN, where to pay cash"></textarea><div class="hint" id="instr-hint">Needed for paid events. Students see this on the payment page.</div></div>
+            <div class="field"><label for="paymentInstructions">Payment instructions</label><textarea id="paymentInstructions" rows="3" placeholder="Account holder, IBAN, where to pay cash"></textarea><div class="hint">Needed for paid events. Students see this on the payment page.</div></div>
           </div>
           <button type="submit" class="btn btn-primary" id="save-btn">Save as draft</button>
         </form>
@@ -97,9 +97,7 @@
       </div>
     </section>
   </main>
-  <script src="lib/qrcode.js"></script>
   <script src="js/config.js"></script>
-  <script src="js/mock-api.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/pages/manage.js"></script>

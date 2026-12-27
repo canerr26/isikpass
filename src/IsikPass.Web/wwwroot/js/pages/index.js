@@ -1,9 +1,9 @@
-// Start page: send the user to the right screen.
+// Start page: send the user to their home screen, or to login.
 (async () => {
   try {
     const me = await Api.me();
-    location.replace(me.role === "EventManager" ? "gate.html" : "events.html");
-  } catch (e) {
+    location.replace(UI.homeFor(me.role));
+  } catch {
     location.replace("login.html");
   }
 })();

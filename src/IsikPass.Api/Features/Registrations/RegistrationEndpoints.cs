@@ -12,11 +12,8 @@ public static class RegistrationEndpoints
         student.MapPost("/events/{id:int}/registrations", Register);
         student.MapGet("/registrations/mine", (RegistrationService s, ClaimsPrincipal user, CancellationToken ct) =>
             s.ListMineAsync(user.UserId(), ct));
-        student.MapDelete("/registrations/{id:int}", async (int id, RegistrationService s, ClaimsPrincipal user, CancellationToken ct) =>
-        {
-            await s.CancelAsync(user.UserId(), id, ct);
-            return TypedResults.NoContent();
-        });
+        student.MapDelete("/registrations/{id:int}", (int id, RegistrationService s, ClaimsPrincipal user, CancellationToken ct) =>
+            s.CancelAsync(user.UserId(), id, ct).ThenNoContent());
 
         api.MapGet("/manage/events/{id:int}/participants", (int id, RegistrationService s, ClaimsPrincipal user, CancellationToken ct) =>
             s.ParticipantsAsync(user.ClubId(), id, ct)).RequireAuthorization(Policies.EventManager);

@@ -37,6 +37,18 @@ public class ManageEventTests : ApiTest
     }
 
     [Fact]
+    public async Task Edit_form_gets_the_stored_values_of_own_events_only()
+    {
+        var manager = await App.LoginAs(TestData.Manager);
+        var form = await (await manager.GetAsync($"/api/manage/events/{World.PaidEvent}")).Json();
+        Assert.Equal("Cyber Security CTF", form.Str("title"));
+        Assert.Equal("IBAN TR00", form.Str("paymentInstructions"));
+        Assert.Equal(40, form.Int("capacity"));
+
+        await (await manager.GetAsync($"/api/manage/events/{World.RoboticsEvent}")).Status(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Publishing_twice_is_a_conflict()
     {
         var manager = await App.LoginAs(TestData.Manager);

@@ -49,5 +49,10 @@ public static class AuthEndpoints
         return TypedResults.Ok(new MeResponse(user.Id, user.FullName, user.Email, user.Role, user.ClubId));
     }
 
-    private static string StartPage(Role role) => role == Role.EventManager ? "gate.html" : "events.html";
+    private static string StartPage(Role role) => role switch
+    {
+        Role.Administrator => "admin.html",
+        Role.EventManager => "gate.html",
+        _ => "events.html"
+    };
 }

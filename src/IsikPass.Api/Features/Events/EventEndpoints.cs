@@ -18,22 +18,15 @@ public static class EventEndpoints
         var manage = api.MapGroup("/manage/events").RequireAuthorization(Policies.EventManager);
         manage.MapGet("/", (EventQueries q, ClaimsPrincipal user, CancellationToken ct) =>
             q.ForClubAsync(user.ClubId(), publishedOnly: false, ct));
+        manage.MapGet("/{id:int}", (int id, EventQueries q, ClaimsPrincipal user, CancellationToken ct) =>
+            q.GetForEditAsync(user.ClubId(), id, ct));
         manage.MapPost("/", Create);
-        manage.MapPut("/{id:int}", async (int id, EventInput input, EventCommands c, ClaimsPrincipal user, CancellationToken ct) =>
-        {
-            await c.UpdateAsync(user.ClubId(), id, input, ct);
-            return TypedResults.NoContent();
-        });
-        manage.MapPost("/{id:int}/publish", async (int id, EventCommands c, ClaimsPrincipal user, CancellationToken ct) =>
-        {
-            await c.PublishAsync(user.ClubId(), id, ct);
-            return TypedResults.NoContent();
-        });
-        manage.MapPost("/{id:int}/cancel", async (int id, EventCommands c, ClaimsPrincipal user, CancellationToken ct) =>
-        {
-            await c.CancelAsync(user.ClubId(), id, ct);
-            return TypedResults.NoContent();
-        });
+        manage.MapPut("/{id:int}", (int id, EventInput input, EventCommands c, ClaimsPrincipal user, CancellationToken ct) =>
+            c.UpdateAsync(user.ClubId(), id, input, ct).ThenNoContent());
+        manage.MapPost("/{id:int}/publish", (int id, EventCommands c, ClaimsPrincipal user, CancellationToken ct) =>
+            c.PublishAsync(user.ClubId(), id, ct).ThenNoContent());
+        manage.MapPost("/{id:int}/cancel", (int id, EventCommands c, ClaimsPrincipal user, CancellationToken ct) =>
+            c.CancelAsync(user.ClubId(), id, ct).ThenNoContent());
     }
 
     private static async Task<Created<EventCreated>> Create(EventInput input, EventCommands c, ClaimsPrincipal user, CancellationToken ct)

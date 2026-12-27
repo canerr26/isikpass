@@ -2,8 +2,8 @@
 // UC11 review transfers, UC12 record cash, UC13 participant list).
 // Everything is limited to the manager's own club by the server.
 (async () => {
-  const { $, el, fmtDateTime, fmtDate, fmtTime, fmtPrice, badge, showAlert, errorText, toast, setBusy,
-    clearFieldErrors, setFieldError, applyApiErrors, requireUser } = UI;
+  const { $, el, fmtDateTime, fmtDate, fmtTime, fmtPrice, toLocalInput, toUtc, badge, showAlert, errorText, toast, setBusy,
+    clearFieldErrors, setFieldError, showFieldErrors, applyApiErrors, actionButton, requireUser } = UI;
   await requireUser(["EventManager"], "manage");
   const alertBox = $("#alert");
   let events = [];
@@ -26,13 +26,6 @@
   }
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
-  // ---------- helpers ----------
-  // <input type="datetime-local"> works in local time; the API wants UTC (ISO 8601).
-  const toUtc = (local) => (local ? new Date(local).toISOString() : null);
-  const toLocalInput = (iso) => {
-    const d = new Date(iso);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  };
   const methodText = (m) => (m === "Cash" ? "Cash" : "Bank transfer");
 
   // ============ Payments ============
@@ -76,15 +69,8 @@
     if (p.status === "Submitted" && p.registrationStatus === "Cancelled") {
       actions.append(el("span", { class: "small muted" }, "Registration cancelled – a refund may be due."));
     } else if (p.status === "Submitted") {
-      const approve = el("button", { type: "button", class: "btn btn-primary btn-sm" }, "Approve");
-      approve.addEventListener("click", async () => {
-        setBusy(approve, true, "Approving…");
-        try {
-          await Api.approvePayment(p.paymentId);
-          toast("Approved. " + p.studentName + "'s ticket has been issued.", "ok");
-          loadPayments();
-        } catch (e) { toast(errorText(e), "error"); setBusy(approve, false); loadPayments(); }
-      });
+      const approve = actionButton("Approve", "primary", () => Api.approvePayment(p.paymentId),
+        { busy: "Approving…", done: "Approved. " + p.studentName + "'s ticket has been issued.", then: loadPayments, onError: loadPayments });
       const reject = el("button", { type: "button", class: "btn btn-danger btn-sm" }, "Reject…");
       reject.addEventListener("click", () => openReject(card, p, actions));
       actions.append(approve, reject);
@@ -138,29 +124,14 @@
   }
 
   function eventRow(e) {
-    const actions = el("div", { class: "row" });
-    if (e.status !== "Cancelled") {
-      actions.append(el("button", { type: "button", class: "btn btn-secondary btn-sm", onclick: () => editEvent(e.eventId) }, "Edit"));
-    }
-    if (e.status === "Draft") {
-      const pub = el("button", { type: "button", class: "btn btn-primary btn-sm" }, "Publish");
-      pub.addEventListener("click", async () => {
-        setBusy(pub, true, "Publishing…");
-        try { await Api.publishEvent(e.eventId); toast("\"" + e.title + "\" is now visible to students.", "ok"); loadEvents(); }
-        catch (err) { toast(errorText(err), "error"); setBusy(pub, false); }
-      });
-      actions.append(pub);
-    }
-    if (e.status !== "Cancelled") {
-      const cancel = el("button", { type: "button", class: "btn btn-danger btn-sm" }, "Cancel event");
-      cancel.addEventListener("click", async () => {
-        if (!confirm("Cancel \"" + e.title + "\"?\n\nAll registrations are cancelled and every ticket stops working. This cannot be undone.")) return;
-        setBusy(cancel, true, "Cancelling…");
-        try { await Api.cancelEvent(e.eventId); toast("Event cancelled.", "ok"); loadEvents(); }
-        catch (err) { toast(errorText(err), "error"); setBusy(cancel, false); }
-      });
-      actions.append(cancel);
-    }
+    const live = e.status !== "Cancelled";
+    const actions = el("div", { class: "row" },
+      live ? el("button", { type: "button", class: "btn btn-secondary btn-sm", onclick: () => editEvent(e.eventId) }, "Edit") : null,
+      e.status === "Draft" ? actionButton("Publish", "primary", () => Api.publishEvent(e.eventId),
+        { busy: "Publishing…", done: "\"" + e.title + "\" is now visible to students.", then: loadEvents }) : null,
+      live ? actionButton("Cancel event", "danger", () => Api.cancelEvent(e.eventId), {
+        confirm: "Cancel \"" + e.title + "\"?\n\nAll registrations are cancelled and every ticket stops working. This cannot be undone.",
+        busy: "Cancelling…", done: "Event cancelled.", then: loadEvents }) : null);
     return el("div", { class: "manage-event" },
       el("div", { class: "manage-event-main" },
         el("div", { class: "row", style: "gap:.5rem" }, badge(e.status),
@@ -173,11 +144,11 @@
 
   async function editEvent(id) {
     let d;
-    try { d = await Api.getEvent(id); }
+    try { d = await Api.getManagedEvent(id); }
     catch (e) { toast(errorText(e), "error"); return; }
     const f = $("#event-form");
     clearFieldErrors(f);
-    $("#eventId").value = d.eventId;
+    $("#eventId").value = id;
     $("#title").value = d.title;
     $("#location").value = d.location;
     $("#description").value = d.description || "";
@@ -186,11 +157,7 @@
     $("#price").value = d.price;
     $("#capacity").value = d.capacity;
     $("#paymentWindowHours").value = d.paymentWindowHours;
-    // The event detail does not return the payment instructions, so they must be typed again for paid events.
     $("#paymentInstructions").value = d.paymentInstructions || "";
-    $("#instr-hint").textContent = d.price > 0 && !d.paymentInstructions
-      ? "Type the payment instructions again before saving (they are not loaded for editing)."
-      : "Needed for paid events. Students see this on the payment page.";
     $("#form-title").textContent = "Edit: " + d.title;
     $("#save-btn").textContent = "Save changes";
     $("#form-reset").classList.remove("hidden");
@@ -205,7 +172,6 @@
     $("#eventId").value = "";
     $("#form-title").textContent = "New event";
     $("#save-btn").textContent = "Save as draft";
-    $("#instr-hint").textContent = "Needed for paid events. Students see this on the payment page.";
     $("#form-reset").classList.add("hidden");
   }
   $("#form-reset").addEventListener("click", resetForm);
@@ -213,7 +179,6 @@
   $("#event-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const f = ev.target;
-    clearFieldErrors(f);
     alertBox.replaceChildren();
     const input = {
       title: $("#title").value.trim(),
@@ -234,11 +199,7 @@
     if (!input.registrationDeadline) errs.registrationDeadline = "Choose when registration closes.";
     else if (input.startDateTime && input.registrationDeadline > input.startDateTime) errs.registrationDeadline = "Registration must close before the event starts.";
     if (input.price > 0 && !input.paymentInstructions) errs.paymentInstructions = "Paid events need payment instructions.";
-    if (Object.keys(errs).length) {
-      Object.entries(errs).forEach(([k, m]) => setFieldError(f, k, m));
-      f.querySelector("[aria-invalid=true]").focus();
-      return;
-    }
+    if (showFieldErrors(f, errs)) return;
     const id = $("#eventId").value;
     const btn = $("#save-btn");
     setBusy(btn, true, "Saving…");
@@ -287,16 +248,9 @@
       return;
     }
     $("#people-rows").replaceChildren(...d.participants.map((p) => {
-      let action = null;
-      if (p.status === "PendingPayment") {
-        action = el("button", { type: "button", class: "btn btn-secondary btn-sm" }, "Record cash");
-        action.addEventListener("click", async () => {
-          if (!confirm("Record a cash payment for " + p.fullName + "? Their ticket is issued at once.")) return;
-          setBusy(action, true, "Saving…");
-          try { await Api.recordCash(p.registrationId); toast("Cash recorded. Ticket issued.", "ok"); loadPeople(); }
-          catch (e) { toast(errorText(e), "error"); setBusy(action, false); }
-        });
-      }
+      const action = p.status !== "PendingPayment" ? null : actionButton("Record cash", "secondary", () => Api.recordCash(p.registrationId), {
+        confirm: "Record a cash payment for " + p.fullName + "? Their ticket is issued at once.",
+        busy: "Saving…", done: "Cash recorded. Ticket issued.", then: loadPeople });
       return el("tr", {},
         el("td", {}, el("strong", {}, p.fullName), el("div", { class: "small muted" }, p.email)),
         el("td", {}, p.studentNumber || "–"),

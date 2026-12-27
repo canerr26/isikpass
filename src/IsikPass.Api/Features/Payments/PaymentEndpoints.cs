@@ -13,32 +13,20 @@ public static class PaymentEndpoints
         var student = api.MapGroup("/registrations/{id:int}").RequireAuthorization(Policies.Student);
         student.MapGet("/payment", (int id, PaymentService s, ClaimsPrincipal user, CancellationToken ct) =>
             s.GetPageAsync(user.UserId(), id, ct));
-        student.MapPut("/payment-method", async (int id, ChoosePaymentMethodRequest request, PaymentService s, ClaimsPrincipal user, CancellationToken ct) =>
-        {
-            await s.ChooseMethodAsync(user.UserId(), id, request.Method, ct);
-            return TypedResults.NoContent();
-        });
+        student.MapPut("/payment-method", (int id, ChoosePaymentMethodRequest request, PaymentService s, ClaimsPrincipal user, CancellationToken ct) =>
+            s.ChooseMethodAsync(user.UserId(), id, request.Method, ct).ThenNoContent());
         // The CSRF header check covers forms too, so the antiforgery token is not needed.
         student.MapPost("/payment", SubmitPayment).DisableAntiforgery();
 
         var manage = api.MapGroup("/manage").RequireAuthorization(Policies.EventManager);
         manage.MapGet("/payments", (PaymentStatus? status, PaymentReview r, ClaimsPrincipal user, CancellationToken ct) =>
             r.ListAsync(user.ClubId(), status, ct));
-        manage.MapPost("/payments/{id:int}/approve", async (int id, PaymentReview r, ClaimsPrincipal user, CancellationToken ct) =>
-        {
-            await r.ApproveAsync(user.ClubId(), user.UserId(), id, ct);
-            return TypedResults.NoContent();
-        });
-        manage.MapPost("/payments/{id:int}/reject", async (int id, RejectPaymentRequest request, PaymentReview r, ClaimsPrincipal user, CancellationToken ct) =>
-        {
-            await r.RejectAsync(user.ClubId(), user.UserId(), id, request.Note, ct);
-            return TypedResults.NoContent();
-        });
-        manage.MapPost("/registrations/{id:int}/cash", async (int id, PaymentReview r, ClaimsPrincipal user, CancellationToken ct) =>
-        {
-            await r.RecordCashAsync(user.ClubId(), user.UserId(), id, ct);
-            return TypedResults.NoContent();
-        });
+        manage.MapPost("/payments/{id:int}/approve", (int id, PaymentReview r, ClaimsPrincipal user, CancellationToken ct) =>
+            r.ApproveAsync(user.ClubId(), user.UserId(), id, ct).ThenNoContent());
+        manage.MapPost("/payments/{id:int}/reject", (int id, RejectPaymentRequest request, PaymentReview r, ClaimsPrincipal user, CancellationToken ct) =>
+            r.RejectAsync(user.ClubId(), user.UserId(), id, request.Note, ct).ThenNoContent());
+        manage.MapPost("/registrations/{id:int}/cash", (int id, PaymentReview r, ClaimsPrincipal user, CancellationToken ct) =>
+            r.RecordCashAsync(user.ClubId(), user.UserId(), id, ct).ThenNoContent());
         manage.MapGet("/payments/{id:int}/receipt", async (int id, PaymentReview r, ClaimsPrincipal user, CancellationToken ct) =>
         {
             var (content, contentType) = await r.OpenReceiptAsync(user.ClubId(), id, ct);

@@ -175,20 +175,4 @@
   stopBtn.addEventListener("click", stopCamera);
   window.addEventListener("pagehide", stopCamera);
 
-  // ---------- mock mode: list of demo ticket codes ----------
-  if (CONFIG.USE_MOCK) {
-    const box = $("#mock-codes");
-    const render = () => {
-      const rows = Api._ticketsForDemo();
-      box.replaceChildren(el("div", { class: "mock-tools" },
-        el("strong", {}, "Demo · ticket codes in this browser"),
-        el("ul", { class: "scan-history", style: "margin-top:.5rem" },
-          rows.map((r) => el("li", {},
-            el("span", {}, el("button", { type: "button", class: "btn btn-sm btn-secondary", onclick: () => { $("#code").value = r.ticketCode; $("#code").focus(); } }, r.ticketCode),
-              " ", r.holder, " · ", r.event),
-            el("span", { class: "small muted" }, r.status))))));
-    };
-    render();
-    new MutationObserver(render).observe(history, { childList: true });
-  }
 })();

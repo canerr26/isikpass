@@ -64,9 +64,8 @@ public static class ServiceSetup
             o.Events.OnRedirectToAccessDenied = ctx => SetStatus(ctx.Response, StatusCodes.Status403Forbidden);
         });
 
-        services.AddAuthorizationBuilder()
-            .AddPolicy(Policies.Student, p => p.RequireRole(Policies.Student))
-            .AddPolicy(Policies.EventManager, p => p.RequireRole(Policies.EventManager));
+        var authorization = services.AddAuthorizationBuilder();
+        foreach (var role in Enum.GetNames<Role>()) authorization.AddPolicy(role, p => p.RequireRole(role));
 
         // Slows down password guessing and account probing: a few login or sign-up attempts per minute per client address.
         services.AddRateLimiter(o =>
