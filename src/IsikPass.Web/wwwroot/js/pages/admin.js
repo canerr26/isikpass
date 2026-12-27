@@ -1,6 +1,6 @@
 // Administrator panel: system overview, accounts and roles, clubs, and every club's events.
 (async () => {
-  const { $, el, fmtDate, fmtDateTime, badge, showAlert, errorText, toast, setBusy, showFieldErrors, applyApiErrors,
+  const { $, el, fmtDate, fmtDateTime, badge, stars, showAlert, errorText, toast, setBusy, showFieldErrors, applyApiErrors,
     actionButton, tabs, requireUser } = UI;
   const me = await requireUser(["Administrator"], "admin");
   const alertBox = $("#alert");
@@ -29,7 +29,7 @@
       tile(s.students, "students"), tile(s.managers, "event managers"), tile(s.clubs, "clubs"),
       tile(s.upcomingEvents, "upcoming events"), tile(s.draftEvents, "drafts"),
       tile(s.activeRegistrations, "active registrations"), tile(s.paymentsToReview, "payments to review"),
-      tile(s.ticketsUsed, "check-ins"));
+      tile(s.ticketsUsed, "check-ins"), tile(s.reviews, "reviews"));
   }
 
   // ============ Users ============
@@ -164,6 +164,22 @@
   }
   $("#event-status").addEventListener("change", () => load(loadEvents));
 
-  tabs(["overview", "users", "clubs", "events"], (name) =>
-    load({ overview: loadStats, users: loadUsers, clubs: loadClubList, events: loadEvents }[name]));
+  // ============ Reviews ============
+  async function loadReviews() {
+    const reviews = await Api.admin.reviews();
+    $("#review-list").replaceChildren(...(reviews.length ? reviews.map((r) => el("div", { class: "card review-admin" },
+      el("div", { class: "row" }, stars(r.rating),
+        el("a", { href: "event.html?id=" + r.eventId + "#reviews" }, r.eventTitle),
+        el("span", { class: "small muted" }, r.clubName + " · " + fmtDate(r.createdAt))),
+      r.comment ? el("p", {}, r.comment) : el("p", { class: "muted small" }, "No comment, rating only."),
+      el("div", { class: "row" },
+        el("span", { class: "small muted" }, r.author + " · " + r.email),
+        actionButton("Delete", "danger", () => Api.admin.deleteReview(r.reviewId), {
+          confirm: "Delete this review by " + r.author + "? This cannot be undone.",
+          busy: "Deleting…", done: "Review deleted.", then: () => load(loadReviews) }))))
+      : [el("div", { class: "card empty" }, "No reviews yet.")]));
+  }
+
+  tabs(["overview", "users", "clubs", "events", "reviews"], (name) =>
+    load({ overview: loadStats, users: loadUsers, clubs: loadClubList, events: loadEvents, reviews: loadReviews }[name]));
 })();

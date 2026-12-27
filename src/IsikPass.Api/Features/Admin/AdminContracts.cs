@@ -5,7 +5,7 @@ namespace IsikPass.Api.Features.Admin;
 // Counts for the administrator's overview.
 public sealed record AdminStats(
     int Students, int Managers, int Clubs, int UpcomingEvents, int DraftEvents,
-    int ActiveRegistrations, int PaymentsToReview, int TicketsUsed);
+    int ActiveRegistrations, int PaymentsToReview, int TicketsUsed, int Reviews);
 
 public sealed record UserFilter(string? Q, Role? Role, int? Page);
 

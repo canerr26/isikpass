@@ -58,20 +58,36 @@ public static class DemoData
             "Account holder: Işık Üniversitesi Müzik Kulübü\nIBAN: TR22 2222 2222 2222 2222 2222 22");
         var openMic = NewEvent(music, "Open Mic (cancelled)", "This event was cancelled.", "Cafeteria", 2, 20, 0, 30,
             status: EventStatus.Cancelled);
+        var gitWorkshop = NewEvent(cs, "Intro to Git Workshop", "Branches, merges and pull requests, hands-on.",
+            "Block A, Lab 104", -3, 15, 0, 30);
 
-        db.AddRange(ayse, can, burak, elif, ctf, gameJam, arduino, concert, openMic);
+        db.AddRange(ayse, can, burak, elif, ctf, gameJam, arduino, concert, openMic, gitWorkshop);
         await db.SaveChangesAsync();
 
         // Burak holds a ticket for a CS event (VALID at the CS gate) and one for Robotics (INVALID there).
         await AddConfirmedAsync(db, gameJam, burak, "IP-GAME-0001", now);
         await AddConfirmedAsync(db, arduino, burak, "IP-ROBO-0002", now);
+
+        // Both students came to the past workshop. Burak already left a review; Ayşe can still write hers.
+        await AddConfirmedAsync(db, gitWorkshop, ayse, "IP-GIT0-0003", now, usedAt: gitWorkshop.StartsAt);
+        await AddConfirmedAsync(db, gitWorkshop, burak, "IP-GIT0-0004", now, usedAt: gitWorkshop.StartsAt);
+        db.Reviews.Add(new Review
+        {
+            EventId = gitWorkshop.Id, UserId = burak.Id, Rating = 5, CreatedAt = now,
+            Comment = "Clear and practical. I finally understand rebasing."
+        });
+        await db.SaveChangesAsync();
     }
 
-    private static async Task AddConfirmedAsync(AppDb db, Event ev, User user, string code, DateTime now)
+    private static async Task AddConfirmedAsync(AppDb db, Event ev, User user, string code, DateTime now, DateTime? usedAt = null)
     {
         var registration = Registration.Create(ev, user.Id, PaymentMethod.Cash, now);
         registration.Status = RegistrationStatus.Confirmed;
-        registration.Ticket = new Ticket { Token = Ticket.NewToken(), Code = code, Status = TicketStatus.Active, IssuedAt = now };
+        registration.Ticket = new Ticket
+        {
+            Token = Ticket.NewToken(), Code = code, IssuedAt = now,
+            Status = usedAt is null ? TicketStatus.Active : TicketStatus.Used, UsedAt = usedAt
+        };
         ev.ReservedSeats++;
         db.Registrations.Add(registration);
         await db.SaveChangesAsync();

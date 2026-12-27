@@ -7,6 +7,7 @@ using IsikPass.Api.Features.Auth;
 using IsikPass.Api.Features.Events;
 using IsikPass.Api.Features.Payments;
 using IsikPass.Api.Features.Registrations;
+using IsikPass.Api.Features.Reviews;
 using IsikPass.Api.Features.Tickets;
 using IsikPass.Api.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -48,6 +49,7 @@ public static class ServiceSetup
         services.AddScoped<AdminOverview>();
         services.AddScoped<AdminUsers>();
         services.AddScoped<AdminClubs>();
+        services.AddScoped<ReviewService>();
         return services;
     }
 

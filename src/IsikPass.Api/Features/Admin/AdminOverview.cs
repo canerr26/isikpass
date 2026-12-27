@@ -20,7 +20,8 @@ public sealed class AdminOverview(AppDb db, Clock clock, EventCommands events)
             await db.Events.CountAsync(e => e.Status == EventStatus.Draft, ct),
             await db.Registrations.WhereActive().CountAsync(ct),
             await db.Registrations.CountAsync(r => r.Status == RegistrationStatus.PaymentSubmitted, ct),
-            await db.Tickets.CountAsync(t => t.Status == TicketStatus.Used, ct));
+            await db.Tickets.CountAsync(t => t.Status == TicketStatus.Used, ct),
+            await db.Reviews.CountAsync(ct));
     }
 
     public async Task<List<EventSummary>> EventsAsync(EventStatus? status, CancellationToken ct)

@@ -6,6 +6,7 @@ using IsikPass.Api.Features.Clubs;
 using IsikPass.Api.Features.Events;
 using IsikPass.Api.Features.Payments;
 using IsikPass.Api.Features.Registrations;
+using IsikPass.Api.Features.Reviews;
 using IsikPass.Api.Features.Tickets;
 using IsikPass.Api.Web;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -49,6 +50,7 @@ public static class Pipeline
         api.MapRegistrationEndpoints();
         api.MapPaymentEndpoints();
         api.MapTicketEndpoints();
+        api.MapReviewEndpoints();
         api.MapAdminEndpoints();
         return app;
     }

@@ -72,6 +72,22 @@ window.UI = (() => {
       el("span", { class: "date-weekday" }, d.toLocaleDateString("en-GB", { weekday: "short" })));
   }
 
+  // Poster art for events without images: a club colour, the date and the title, set like a gig poster.
+  const POSTER_STYLES = 6;
+  function poster(e) {
+    const d = new Date(e.startDateTime);
+    return el("div", { class: "poster poster-" + (e.clubId % POSTER_STYLES), "aria-hidden": "true" },
+      el("span", { class: "poster-club" }, e.clubName),
+      el("span", { class: "poster-title" }, e.title),
+      el("span", { class: "poster-date" },
+        el("b", {}, d.getDate()), " ", d.toLocaleDateString("en-GB", { month: "short" }).toUpperCase(),
+        el("small", {}, d.toLocaleDateString("en-GB", { weekday: "long" }) + " · " + fmtClock(e.startDateTime))));
+  }
+
+  // "★★★★☆" for a rating, read out as "4 out of 5".
+  const stars = (rating) => el("span", { class: "stars", role: "img", "aria-label": rating + " out of 5" },
+    "★".repeat(Math.round(rating)) + "☆".repeat(5 - Math.round(rating)));
+
   // ---------- messages ----------
   function toast(message, kind) {
     let box = $("#toasts");
@@ -232,7 +248,7 @@ window.UI = (() => {
 
   return {
     el, $, param, fmtDateTime, fmtDate, fmtTime, fmtClock, fmtPrice, fmtRemaining, localToday, toLocalInput, toUtc,
-    badge, dateBlock, toast, errorText, showAlert, clearFieldErrors, setFieldError, showFieldErrors, applyApiErrors,
+    badge, dateBlock, poster, stars, toast, errorText, showAlert, clearFieldErrors, setFieldError, showFieldErrors, applyApiErrors,
     setBusy, actionButton, tabs, homeFor, renderHeader, requireUser
   };
 })();

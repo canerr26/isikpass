@@ -23,6 +23,7 @@
       <button type="button" class="tab" role="tab" id="tab-users" aria-controls="panel-users" data-tab="users">Users</button>
       <button type="button" class="tab" role="tab" id="tab-clubs" aria-controls="panel-clubs" data-tab="clubs">Clubs</button>
       <button type="button" class="tab" role="tab" id="tab-events" aria-controls="panel-events" data-tab="events">Events</button>
+      <button type="button" class="tab" role="tab" id="tab-reviews" aria-controls="panel-reviews" data-tab="reviews">Reviews</button>
     </nav>
 
     <div id="alert"></div>
@@ -112,6 +113,11 @@
           <tbody id="event-rows"></tbody>
         </table>
       </div>
+    </section>
+
+    <section id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" class="stack hidden">
+      <p class="small muted">The latest 100 reviews. Delete anything abusive or off-topic; students see only the author's first name and initial.</p>
+      <div id="review-list" class="stack" aria-live="polite"></div>
     </section>
   </main>
   <script src="js/config.js"></script>

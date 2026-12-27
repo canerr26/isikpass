@@ -13,6 +13,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<ScanLog> ScanLogs => Set<ScanLog>();
+    public DbSet<Review> Reviews => Set<Review>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder conventions)
     {
@@ -46,6 +47,8 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         model.Entity<Event>().Property(e => e.ReservedSeats).IsConcurrencyToken();
 
         model.Entity<Payment>().Property(p => p.Status).IsConcurrencyToken();
+
+        model.Entity<Review>().HasIndex(r => new { r.EventId, r.UserId }).IsUnique();
 
         model.Entity<Ticket>(e =>
         {

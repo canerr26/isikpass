@@ -27,7 +27,8 @@ public class DemoDataTests : IAsyncLifetime
         await app.Db(Seed);
 
         Assert.Equal(4, await app.Db(db => db.Users.CountAsync()));
-        Assert.Equal(5, await app.Db(db => db.Events.CountAsync()));
+        Assert.Equal(6, await app.Db(db => db.Events.CountAsync()));
+        Assert.Equal(1, await app.Db(db => db.Reviews.CountAsync()));
         var seats = await app.Db(db => db.Events.SumAsync(e => e.ReservedSeats));
         Assert.Equal(await app.Db(db => db.Registrations.CountAsync()), seats);
     }

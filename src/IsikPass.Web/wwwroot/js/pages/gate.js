@@ -51,7 +51,7 @@
     resultBox.className = "result " + cls + " result-pulse";
     resultBox.replaceChildren(
       el("div", { class: "result-symbol", "aria-hidden": "true" }, symbol),
-      el("div", { class: "result-word" }, word), ...lines);
+      el("div", { class: "result-word" }, word), ...lines.filter(Boolean));
     beep(res.result === "VALID");
     addHistory(res, word);
   }

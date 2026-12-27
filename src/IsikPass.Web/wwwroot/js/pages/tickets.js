@@ -44,6 +44,9 @@
     if (r.status === "PendingPayment") {
       actions.append(el("a", { class: "btn btn-primary", href: "payment.html?registrationId=" + r.registrationId }, "Pay now"));
     }
+    if (r.status === "Confirmed" && new Date(r.startDateTime) <= new Date()) {
+      actions.append(el("a", { class: "btn btn-secondary", href: "event.html?id=" + r.eventId + "#reviews" }, "Rate event"));
+    }
     const canCancel = ["PendingPayment", "PaymentSubmitted", "Confirmed"].includes(r.status)
       && r.ticketStatus !== "Used" && new Date(r.startDateTime) > new Date();
     if (canCancel) {

@@ -92,6 +92,11 @@ window.Api = (() => {
     setPaymentMethod: (registrationId, method) => put("/registrations/" + registrationId + "/payment-method", { method }),
     submitPayment: (registrationId, data) => post("/registrations/" + registrationId + "/payment", paymentForm(data)),
 
+    // Reviews
+    reviews: (eventId) => get("/events/" + eventId + "/reviews"),
+    saveReview: (eventId, rating, comment) => put("/events/" + eventId + "/reviews/mine", { rating, comment }),
+    deleteReview: (eventId) => del("/events/" + eventId + "/reviews/mine"),
+
     // Tickets
     getTicket: (id) => get("/tickets/" + id),
     ticketQrUrl: (id) => base + "/tickets/" + id + "/qr.png",
@@ -121,7 +126,9 @@ window.Api = (() => {
       createClub: (input) => post("/admin/clubs", input),
       updateClub: (id, input) => put("/admin/clubs/" + id, input),
       events: (status) => get("/admin/events" + query({ status })),
-      cancelEvent: (id) => post("/admin/events/" + id + "/cancel")
+      cancelEvent: (id) => post("/admin/events/" + id + "/cancel"),
+      reviews: () => get("/admin/reviews"),
+      deleteReview: (id) => del("/admin/reviews/" + id)
     }
   };
 })();
