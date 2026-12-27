@@ -54,6 +54,17 @@
         </div>
         <form id="event-form" novalidate style="margin-top:1rem">
           <input type="hidden" id="eventId">
+          <div class="field">
+            <label for="image">Photo</label>
+            <div class="photo-field">
+              <div class="photo-preview" id="image-preview"><span>No photo yet</span></div>
+              <div class="stack">
+                <input type="file" id="image" accept="image/jpeg,image/png,image/webp">
+                <div class="hint">JPG, PNG or WebP, at most 5 MB. Shown on the event card and page; a landscape 4:3 photo works best.</div>
+                <button type="button" class="btn btn-danger btn-sm hidden" id="image-remove">Remove photo</button>
+              </div>
+            </div>
+          </div>
           <div class="two-col">
             <div class="field"><label for="title">Title</label><input type="text" id="title" maxlength="200" required></div>
             <div class="field"><label for="location">Location</label><input type="text" id="location" maxlength="200" required></div>

@@ -76,16 +76,18 @@ window.UI = (() => {
       el("span", { class: "date-weekday" }, d.toLocaleDateString("en-GB", { weekday: "short" })));
   }
 
-  // Poster art for events without images: a club colour, the date and the title, set like a gig poster.
+  // The event's photo with a club tag and a date badge. Events without a photo get a club colour and their title.
   const POSTER_STYLES = 6;
   function poster(e) {
     const d = new Date(e.startDateTime);
-    return el("div", { class: "poster poster-" + (e.clubId % POSTER_STYLES), "aria-hidden": "true" },
-      el("span", { class: "poster-club" }, e.clubName),
-      el("span", { class: "poster-title" }, e.title),
-      el("span", { class: "poster-date" },
-        el("b", {}, d.getDate()), " ", d.toLocaleDateString("en-GB", { month: "short" }).toUpperCase(),
-        el("small", {}, d.toLocaleDateString("en-GB", { weekday: "long" }) + " · " + fmtClock(e.startDateTime))));
+    const date = el("span", { class: "poster-date" },
+      el("b", {}, d.getDate()), el("span", {}, d.toLocaleDateString("en-GB", { month: "short" })));
+    const club = el("span", { class: "poster-club" }, e.clubName);
+    return e.imageUrl
+      ? el("div", { class: "poster has-photo", "aria-hidden": "true" },
+          el("img", { src: e.imageUrl, alt: "", loading: "lazy", decoding: "async" }), club, date)
+      : el("div", { class: "poster poster-" + (e.clubId % POSTER_STYLES), "aria-hidden": "true" },
+          club, el("span", { class: "poster-title" }, e.title), date);
   }
 
   // "★★★★☆" for a rating, read out as "4 out of 5".

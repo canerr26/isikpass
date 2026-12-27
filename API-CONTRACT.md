@@ -25,7 +25,8 @@ General:
 `GET /events?q=&clubId=&minPrice=&maxPrice=&from=&to=&page=` → paged list
 ```json
 { "items": [ { "eventId": 1, "title": "...", "clubId": 1, "clubName": "...", "startDateTime": "...",
-               "location": "...", "price": 150, "remainingSeats": 37, "registrationOpen": true, "status": "Published" } ],
+               "location": "...", "price": 150, "remainingSeats": 37, "registrationOpen": true, "status": "Published",
+               "imageUrl": "/api/events/1/image?v=3f2a…" | null } ],
   "page": 1, "pageSize": 20, "totalCount": 4 }
 ```
 - `minPrice` was added to the SDD's list: the "Paid" filter sends `minPrice=1`, "Free" sends `maxPrice=0`. `from` / `to` are `yyyy-mm-dd`.
@@ -34,6 +35,13 @@ General:
 `GET /events/{id}` → the list item plus
 `description, capacity, registrationDeadline, paymentWindowHours, myRegistration: {registrationId, status} | null`
 (`myRegistration` = the caller's active registration, i.e. not Cancelled/Expired.)
+
+`GET /events/{id}/image` → the event's photo (JPG, PNG or WebP). The `v` in `imageUrl` changes with every new photo,
+so the response is cached for a year. 404 when there is no photo; drafts only for their own club.
+
+`PUT /manage/events/{id}/image` (EventManager) **multipart/form-data** `image` (JPG, PNG or WebP ≤ 5 MB; the type is read
+from the file's bytes, SVG is refused) → `{imageUrl}`; 400 with `errors.image`; 404 for another club's event.
+`DELETE /manage/events/{id}/image` → 204.
 
 `GET /events/mine` (EventManager) → array of list items for the manager's own club (gate page event selector).
 

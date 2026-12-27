@@ -123,6 +123,7 @@
         confirm: "Cancel \"" + e.title + "\"?\n\nAll registrations are cancelled and every ticket stops working. This cannot be undone.",
         busy: "Cancelling…", done: "Event cancelled.", then: loadEvents }) : null);
     return el("div", { class: "manage-event" },
+      e.imageUrl ? el("img", { class: "manage-thumb", src: e.imageUrl, alt: "" }) : el("div", { class: "manage-thumb" }),
       el("div", { class: "manage-event-main" },
         el("div", { class: "row", style: "gap:.5rem" }, badge(e.status),
           e.status === "Published" ? el("span", { class: "small muted" }, e.registrationOpen ? "Registration open" : "Registration closed") : null),
@@ -148,6 +149,7 @@
     $("#capacity").value = d.capacity;
     $("#paymentWindowHours").value = d.paymentWindowHours;
     $("#paymentInstructions").value = d.paymentInstructions || "";
+    showPhoto(events.find((e) => e.eventId === Number(id))?.imageUrl);
     $("#form-title").textContent = "Edit: " + d.title;
     $("#save-btn").textContent = "Save changes";
     $("#form-reset").classList.remove("hidden");
@@ -155,9 +157,49 @@
     $("#title").focus();
   }
 
+  // ---------- photo: preview the chosen file, upload it after the event is saved ----------
+  let removePhoto = false, objectUrl = null;
+  function showPhoto(url) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+    removePhoto = false;
+    $("#image").value = "";
+    setPreview(url);
+  }
+  function setPreview(url) {
+    $("#image-preview").replaceChildren(url ? el("img", { src: url, alt: "Event photo preview" }) : el("span", {}, "No photo yet"));
+    $("#image-remove").classList.toggle("hidden", !url);
+  }
+  $("#image").addEventListener("change", () => {
+    const file = $("#image").files[0];
+    if (!file) return;
+    if (!CONFIG.IMAGE_TYPES.includes(file.type) || file.size > CONFIG.IMAGE_MAX_BYTES) {
+      showFieldErrors($("#event-form"), { image: "Choose a JPG, PNG or WebP photo of at most 5 MB." });
+      $("#image").value = "";
+      return;
+    }
+    clearFieldErrors($("#event-form"));
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+    removePhoto = false;
+    setPreview(objectUrl);
+  });
+  $("#image-remove").addEventListener("click", () => {
+    $("#image").value = "";
+    removePhoto = true;
+    setPreview(null);
+  });
+
+  async function savePhoto(id) {
+    const file = $("#image").files[0];
+    if (file) await Api.uploadEventImage(id, file);
+    else if (removePhoto) await Api.deleteEventImage(id);
+  }
+
   function resetForm() {
     const f = $("#event-form");
     f.reset();
+    showPhoto(null);
     clearFieldErrors(f);
     $("#eventId").value = "";
     $("#form-title").textContent = "New event";
@@ -194,8 +236,11 @@
     const btn = $("#save-btn");
     setBusy(btn, true, "Saving…");
     try {
-      if (id) { await Api.updateEvent(id, input); toast("Changes saved.", "ok"); }
-      else { await Api.createEvent(input); toast("Saved as draft. Publish it to show it to students.", "ok"); }
+      let saved = id;
+      if (id) await Api.updateEvent(id, input);
+      else { saved = (await Api.createEvent(input)).eventId; $("#eventId").value = saved; } // a failed photo upload then retries as an edit
+      await savePhoto(saved);
+      toast(id ? "Changes saved." : "Saved as draft. Publish it to show it to students.", "ok");
       setBusy(btn, false);
       resetForm();
       loadEvents();

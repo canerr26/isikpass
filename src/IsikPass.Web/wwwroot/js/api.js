@@ -107,6 +107,12 @@ window.Api = (() => {
     getManagedEvent: (id) => get("/manage/events/" + id),
     createEvent: (input) => post("/manage/events", input),
     updateEvent: (id, input) => put("/manage/events/" + id, input),
+    uploadEventImage: (id, file) => {
+      const form = new FormData();
+      form.append("image", file);
+      return put("/manage/events/" + id + "/image", form);
+    },
+    deleteEventImage: (id) => del("/manage/events/" + id + "/image"),
     publishEvent: (id) => post("/manage/events/" + id + "/publish"),
     cancelEvent: (id) => post("/manage/events/" + id + "/cancel"),
     listPayments: (status) => get("/manage/payments" + query({ status })),

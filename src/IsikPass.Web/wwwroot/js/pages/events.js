@@ -40,6 +40,23 @@
         el("div", { class: "event-side" }, el("span", { class: "price" }, fmtPrice(e.price)), seatsLabel(e))));
   }
 
+  // The hero shows the next event that has a photo, chosen once from the first, unfiltered list.
+  let featuredShown = false;
+  function showFeatured(items) {
+    featuredShown = true;
+    const e = items.find((i) => i.imageUrl);
+    if (!e) return;
+    const box = $("#featured");
+    box.href = "event.html?id=" + e.eventId;
+    box.replaceChildren(
+      el("img", { src: e.imageUrl, alt: "" }),
+      el("div", { class: "featured-info" },
+        el("span", { class: "featured-label" }, "Next up · " + e.clubName),
+        el("strong", {}, e.title),
+        el("span", {}, fmtDateTime(e.startDateTime) + " · " + e.location)));
+    box.classList.remove("hidden");
+  }
+
   function filters() {
     const price = $("#price").value;
     return {
@@ -60,6 +77,8 @@
       const page = await Api.listEvents(filters());
       if (my !== seq) return; // a newer search started
       alertBox.replaceChildren();
+      $("#count").textContent = page.totalCount + (page.totalCount === 1 ? " event" : " events");
+      if (!featuredShown) showFeatured(page.items);
       list.replaceChildren(...(page.items.length ? page.items.map(card) : [el("div", { class: "card empty" },
         el("p", {}, "No events found."),
         el("button", { class: "btn btn-secondary", type: "button", onclick: clear }, "Clear filters"))]));
