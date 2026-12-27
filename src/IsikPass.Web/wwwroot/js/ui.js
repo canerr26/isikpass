@@ -56,7 +56,11 @@ window.UI = (() => {
     Published:        ["Published", "ok"],
     Submitted:        ["To review", "info"],
     Approved:         ["Approved", "ok"],
-    Rejected:         ["Rejected", "bad"]
+    Rejected:         ["Rejected", "bad"],
+    // Result of reading the payment code from a receipt
+    CodeFound:        ["Code found in receipt", "ok"],
+    CodeNotFound:     ["Code not in receipt", "warn"],
+    Unreadable:       ["Receipt not readable", "muted"]
   };
   function badge(status) {
     const [text, kind] = STATUS[status] || [status, "muted"];

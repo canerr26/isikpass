@@ -35,9 +35,16 @@
     const parts = [summary()];
 
     if (data.status === "PaymentSubmitted") {
-      parts.push(el("div", { class: "card" },
+      parts.push(el("div", { class: "card stack" },
         el("div", { class: "alert alert-info", style: "margin:0" },
-          "Your payment information was sent. The club checks it against its bank statement. Your ticket appears in My Tickets after approval.")));
+          "Your payment information was sent. The club checks it against its bank statement. Your ticket appears in My Tickets after approval."),
+        data.receiptCheck === "CodeNotFound"
+          ? el("div", { class: "alert alert-warn", style: "margin:0" },
+              "We could not find your payment code " + data.paymentCode + " in the receipt. If the transfer description is missing it, " +
+              "tell the club so they can match your payment.")
+          : data.receiptCheck === "CodeFound"
+            ? el("p", { class: "small muted", style: "margin:0" }, "✓ Your payment code was found in the receipt.")
+            : null));
     } else if (data.status === "Confirmed") {
       parts.push(el("div", { class: "card" },
         el("div", { class: "alert alert-ok" }, "Your payment was approved."),

@@ -16,7 +16,7 @@ public class RegistrationTests
         return reg;
     }
 
-    private static Payment Transfer() => Payment.BankTransfer("Ayşe", "REF1", new DateOnly(2026, 5, 1), null, Now);
+    private static Payment Transfer() => Payment.BankTransfer("Ayşe", "REF1", new DateOnly(2026, 5, 1), null, null, Now);
 
     [Fact]
     public void Free_event_registration_is_confirmed_at_once()

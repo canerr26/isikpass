@@ -44,6 +44,7 @@ public static class ServiceSetup
         services.AddScoped<PaymentService>();
         services.AddScoped<PaymentReview>();
         services.AddSingleton<ReceiptStore>();
+        services.AddSingleton<ReceiptReader>();
         services.AddScoped<TicketService>();
         services.AddScoped<GateService>();
         services.AddScoped<AdminOverview>();

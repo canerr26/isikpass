@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IsikPass.Api.Features.Payments;
 
 // The student's side of paying for a registration.
-public sealed class PaymentService(AppDb db, Clock clock, ReceiptStore receipts)
+public sealed class PaymentService(AppDb db, Clock clock, ReceiptStore receipts, ReceiptReader reader)
 {
     public async Task<PaymentPage> GetPageAsync(int userId, int registrationId, CancellationToken ct)
     {
@@ -36,18 +36,19 @@ public sealed class PaymentService(AppDb db, Clock clock, ReceiptStore receipts)
         var paymentDate = await ValidateAsync(form, ct);
 
         var receipt = form.Receipt is null ? null : await receipts.SaveAsync(form.Receipt, ct);
-        var payment = Payment.BankTransfer(form.PayerName!.Trim(), form.ReferenceNo!.Trim(), paymentDate, receipt, now);
-        registration.SubmitPayment(payment, now);
         try
         {
+            var check = receipt is null ? (ReceiptCheck?)null : await reader.CheckAsync(receipts.PathOf(receipt), registration.PaymentCode, ct);
+            var payment = Payment.BankTransfer(form.PayerName!.Trim(), form.ReferenceNo!.Trim(), paymentDate, receipt, check, now);
+            registration.SubmitPayment(payment, now);
             await db.SaveChangesAsync(ct);
+            return new(payment.Id, check);
         }
         catch when (receipt is not null)
         {
             receipts.Delete(receipt); // no orphan files when the save fails
             throw;
         }
-        return new(payment.Id);
     }
 
     private async Task<DateOnly> ValidateAsync(PaymentForm form, CancellationToken ct)

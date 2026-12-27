@@ -18,7 +18,7 @@ public sealed class PaymentReview(AppDb db, Clock clock, TicketIssuer tickets, R
             .Select(p => new PaymentReviewItem(p.Id, p.RegistrationId, p.Registration.EventId, p.Registration.Event.Title,
                 p.Registration.User.FullName, p.Registration.User.StudentNumber, p.Registration.PaymentCode,
                 p.Registration.Event.Price, p.Method, p.PayerName, p.ReferenceNo, p.PaymentDate,
-                p.ReceiptFile != null, p.Status, p.ReviewNote, p.SubmittedAt, p.Registration.Status))
+                p.ReceiptFile != null, p.ReceiptCheck, p.Status, p.ReviewNote, p.SubmittedAt, p.Registration.Status))
             .ToListAsync(ct);
 
     // Approval confirms the seat and issues the ticket (FR14).

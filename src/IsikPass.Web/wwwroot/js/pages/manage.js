@@ -48,6 +48,8 @@
 
     const receipt = p.hasReceipt && Api.receiptUrl(p.paymentId);
     if (receipt) actions.append(el("a", { class: "btn btn-secondary btn-sm", href: receipt, target: "_blank", rel: "noopener" }, "View receipt"));
+    // A hint only: a found code does not prove the money arrived, so compare with the bank statement before approving.
+    if (p.receiptCheck) actions.append(el("span", { title: RECEIPT_HINT[p.receiptCheck] }, badge(p.receiptCheck)));
     if (p.status === "Submitted" && p.registrationStatus === "Cancelled") {
       actions.append(el("span", { class: "small muted" }, "Registration cancelled – a refund may be due."));
     } else if (p.status === "Submitted") {
@@ -59,6 +61,12 @@
     }
     return card;
   }
+
+  const RECEIPT_HINT = {
+    CodeFound: "The payment code appears in the receipt. Still check that the money is in the club's account.",
+    CodeNotFound: "The payment code was not found in the receipt. Look at it closely before approving.",
+    Unreadable: "The receipt could not be read automatically (e.g. a photo or scan). Check it by eye."
+  };
 
   // The student sees the note, so a reason is required (UC11 3a).
   function openReject(card, p, actions) {

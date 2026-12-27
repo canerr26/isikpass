@@ -11,4 +11,6 @@ public sealed class AppOptions
     public string ReceiptFolder { get; set; } = "App_Data/receipts";
     public int LoginAttemptsPerMinute { get; set; } = 10;
     public TimeSpan ExpiryInterval { get; set; } = TimeSpan.FromMinutes(1); // zero turns the worker off
+    public string OcrCommand { get; set; } = "tesseract"; // reads image receipts; empty turns it off
+    public TimeSpan OcrTimeout { get; set; } = TimeSpan.FromSeconds(20);
 }

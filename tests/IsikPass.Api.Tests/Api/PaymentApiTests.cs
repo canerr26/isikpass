@@ -92,6 +92,33 @@ public class PaymentApiTests : ApiTest
         await (await Submit(client, registrationId)).Status(HttpStatusCode.Conflict);
     }
 
+    [Theory]
+    [InlineData("Aciklama: {0}", "CodeFound")]
+    [InlineData("Aciklama: bilet parasi", "CodeNotFound")]
+    public async Task Receipt_is_checked_for_the_payment_code(string description, string expected)
+    {
+        var (client, registrationId) = await RegisterForPaidEvent();
+        var code = (await (await client.GetAsync($"/api/registrations/{registrationId}/payment")).Json()).Str("paymentCode");
+        var receipt = Payments.ReceiptReaderTests.PdfWith("Banka dekontu", string.Format(description, code));
+
+        var created = await (await Submit(client, registrationId, receipt: receipt)).Json(HttpStatusCode.Created);
+        Assert.Equal(expected, created.Str("receiptCheck"));
+        Assert.Equal(expected, (await (await client.GetAsync($"/api/registrations/{registrationId}/payment")).Json()).Str("receiptCheck"));
+
+        // The manager sees the same hint next to the receipt; approving stays a human decision.
+        var manager = await App.LoginAs(TestData.Manager);
+        var item = (await (await manager.GetAsync("/api/manage/payments?status=Submitted")).Json())[0];
+        Assert.Equal(expected, item.Str("receiptCheck"));
+        Assert.Equal("Submitted", item.Str("status"));
+    }
+
+    [Fact]
+    public async Task Without_a_receipt_there_is_nothing_to_check()
+    {
+        var (client, registrationId) = await RegisterForPaidEvent();
+        Assert.True((await (await Submit(client, registrationId)).Json(HttpStatusCode.Created)).IsNull("receiptCheck"));
+    }
+
     [Fact]
     public async Task Invalid_form_lists_every_bad_field()
     {

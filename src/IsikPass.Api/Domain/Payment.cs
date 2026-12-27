@@ -11,19 +11,22 @@ public sealed class Payment
     public string? ReferenceNo { get; set; }
     public DateOnly? PaymentDate { get; set; }
     public string? ReceiptFile { get; set; } // stored file name, never a path from the client
+    public ReceiptCheck? ReceiptCheck { get; set; } // null when no receipt was sent
     public PaymentStatus Status { get; set; }
     public string? ReviewNote { get; set; }
     public DateTime SubmittedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public int? ReviewedById { get; set; }
 
-    public static Payment BankTransfer(string payerName, string referenceNo, DateOnly paymentDate, string? receiptFile, DateTime now) => new()
+    public static Payment BankTransfer(string payerName, string referenceNo, DateOnly paymentDate,
+        string? receiptFile, ReceiptCheck? receiptCheck, DateTime now) => new()
     {
         Method = PaymentMethod.BankTransfer,
         PayerName = payerName,
         ReferenceNo = referenceNo,
         PaymentDate = paymentDate,
         ReceiptFile = receiptFile,
+        ReceiptCheck = receiptCheck,
         Status = PaymentStatus.Submitted,
         SubmittedAt = now
     };

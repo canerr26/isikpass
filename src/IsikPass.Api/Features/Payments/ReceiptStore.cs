@@ -35,12 +35,15 @@ public sealed class ReceiptStore(IOptions<AppOptions> options, IWebHostEnvironme
 
     public (Stream Content, string ContentType)? Open(string name)
     {
-        var path = Path.Combine(folder, Path.GetFileName(name));
+        var path = PathOf(name);
         var type = Types.FirstOrDefault(t => t.Extension == Path.GetExtension(path));
         return type is not null && File.Exists(path) ? (File.OpenRead(path), type.ContentType) : null;
     }
 
-    public void Delete(string name) => File.Delete(Path.Combine(folder, Path.GetFileName(name)));
+    public void Delete(string name) => File.Delete(PathOf(name));
+
+    // Only the file name is used, so a stored name can never point outside the folder.
+    public string PathOf(string name) => Path.Combine(folder, Path.GetFileName(name));
 
     private static async Task<FileType?> DetectAsync(IFormFile file, CancellationToken ct)
     {
