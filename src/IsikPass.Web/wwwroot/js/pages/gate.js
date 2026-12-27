@@ -17,6 +17,9 @@
     } else {
       events.forEach((e) => select.appendChild(el("option", { value: e.eventId },
         e.title + " – " + new Date(e.startDateTime).toLocaleDateString("en-GB"))));
+      // Start on the next event (or one that began in the last 12 hours), not on one long over.
+      const soon = events.find((e) => new Date(e.startDateTime) > Date.now() - 12 * 3600e3);
+      if (soon) select.value = soon.eventId;
     }
   } catch (e) { showAlert(alertBox, errorText(e)); }
 

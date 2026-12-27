@@ -12,22 +12,27 @@
   <section class="hero">
     <div class="hero-inner">
       <span class="eyebrow">Işık University clubs</span>
-      <h1>What's on campus</h1>
-      <p>Find an event, reserve your seat and get your QR ticket.</p>
+      <h1>What's on<br>campus</h1>
+      <p>Find an event, grab a seat and get your QR ticket in seconds.</p>
+      <form id="filters" class="search-bar" role="search">
+        <label for="q" class="sr-only">Search events</label>
+        <input type="search" id="q" placeholder="Search events, e.g. CTF">
+      </form>
     </div>
   </section>
   <main class="after-hero">
-    <form id="filters" class="filters card" role="search">
-      <div class="field"><label for="q">Search</label><input type="search" id="q" placeholder="Title, e.g. CTF"></div>
-      <div class="field"><label for="clubId">Club</label><select id="clubId"><option value="">All clubs</option></select></div>
+    <div class="chips" id="club-chips" role="group" aria-label="Club">
+      <button type="button" class="chip active" data-club="" aria-pressed="true">All</button>
+    </div>
+    <div class="filters-inline">
       <div class="field"><label for="price">Price</label>
-        <select id="price"><option value="">Any</option><option value="free">Free</option><option value="paid">Paid</option></select></div>
-      <div class="field"><label for="from">From</label><input type="date" id="from"></div>
-      <div class="field"><label for="to">To</label><input type="date" id="to"></div>
-      <button type="button" class="btn btn-secondary" id="clear">Clear</button>
-    </form>
+        <select id="price" form="filters"><option value="">Any</option><option value="free">Free</option><option value="paid">Paid</option></select></div>
+      <div class="field"><label for="from">From</label><input type="date" id="from" form="filters"></div>
+      <div class="field"><label for="to">To</label><input type="date" id="to" form="filters"></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="clear">Clear filters</button>
+    </div>
     <div id="alert"></div>
-    <div id="list" class="event-list" aria-live="polite"></div>
+    <div id="list" class="event-grid" aria-live="polite"></div>
   </main>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
