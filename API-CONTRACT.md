@@ -1,7 +1,7 @@
 # IşıkPass – API contract used by the Web Client (for Person A / C)
 
 Paths follow SDD Section 4. This file fixes the **response shapes** the student pages and the gate page expect.
-The mock in `src/IsikPass.Web/wwwroot/js/mock-api.js` implements exactly this contract and the business rules, so it can be used as a reference.
+The backend in `src/IsikPass.Api` implements it; the API tests in `tests/IsikPass.Api.Tests/Api` show each call in use.
 
 General:
 - Base path `/api`, JSON in camelCase, session in an HttpOnly cookie (`credentials: same-origin`).
@@ -15,7 +15,7 @@ General:
 | Call | Request | Response |
 |---|---|---|
 | `POST /auth/register` | `{fullName, studentNumber, email, department, password, privacyAccepted}` | `201 {userId}`; 400 with `errors`; 409 if the account exists |
-| `POST /auth/login` | `{email, password}` | `{role, startPage}` + cookie. `startPage` e.g. `"events.html"` (Student), `"gate.html"` (or the manager dashboard page). 401 on wrong credentials |
+| `POST /auth/login` | `{email, password}` | `{role, startPage}` + cookie. `startPage`: `"events.html"` (Student), `"gate.html"` (EventManager), `"admin.html"` (Administrator). 401 on wrong credentials |
 | `POST /auth/logout` | – | 204 |
 | `GET /auth/me` | – | `{userId, fullName, email, role, clubId}` or 401 |
 
@@ -56,12 +56,20 @@ General:
 
 ## Payments
 `GET /registrations/{id}/payment` →
-`{registrationId, eventId, eventTitle, clubName, amount, paymentInstructions, paymentCode, paymentDeadline, paymentMethod, status, rejectionNote}`
+`{registrationId, eventId, eventTitle, clubName, amount, paymentInstructions, paymentCode, paymentDeadline, paymentMethod, status, rejectionNote, receiptCheck}`
 
 `PUT /registrations/{id}/payment-method` `{method: "BankTransfer" | "Cash"}` → 204
 
 `POST /registrations/{id}/payment` **multipart/form-data**: `payerName`, `referenceNo`, `paymentDate` (`yyyy-mm-dd`), `receipt` (optional file, PDF/JPG/PNG ≤ 5 MB)
-→ `201 {paymentId}`; 400 with `errors`; 409 if expired / not Pending Payment.
+→ `201 {paymentId, receiptCheck}`; 400 with `errors`; 409 if expired / not Pending Payment.
+
+`receiptCheck` says whether the payment code (e.g. `IP-2026-00012`) appears in the uploaded receipt:
+`CodeFound`, `CodeNotFound`, `Unreadable`, or `null` when no receipt was sent. Spaces, dashes and case are ignored, and
+the letter O counts as zero. PDFs are read directly; JPG/PNG need the Tesseract OCR program (`IsikPass:OcrCommand`,
+default `tesseract`), otherwise they are `Unreadable`. It is a hint for the manager, never an automatic approval:
+a receipt can be edited, so the money is still checked on the bank statement.
+
+The manager's list `GET /manage/payments?status=` returns the same `receiptCheck` on every item.
 
 ## Tickets
 `GET /tickets/{id}` →
@@ -77,3 +85,32 @@ General:
 - The input is the 256-bit token read from the QR **or** the typed ticket code (case-insensitive).
 - `name` and `studentNumber` for VALID and ALREADY_USED; `firstUsedAt` for ALREADY_USED.
 - INVALID for unknown token, void ticket, or a ticket of another event / club (FR27).
+
+## Reviews
+`GET /events/{id}/reviews` (any signed-in user) →
+```json
+{ "averageRating": 4.5, "count": 2, "canReview": true,
+  "mine": { "reviewId": 2, "rating": 4, "comment": "...", "author": "Ayşe D.", "createdAt": "...", "updatedAt": null, "isMine": true } | null,
+  "items": [ /* same shape, the caller's own review first, then newest; at most 50 */ ] }
+```
+- `averageRating` is `null` when there are no reviews. `author` is the first name and last initial.
+- `canReview`: the caller has a Confirmed registration and the event has started.
+
+`PUT /events/{id}/reviews/mine` (Student) `{rating: 1-5, comment?: string ≤ 1000}` → 204. Creates or replaces the review;
+400 with `errors`; 409 if the student did not take part or the event has not started.
+
+`DELETE /events/{id}/reviews/mine` (Student) → 204; 404 if there is none.
+
+## Administration (Administrator only)
+| Call | Request | Response |
+|---|---|---|
+| `GET /admin/stats` | – | `{students, managers, clubs, upcomingEvents, draftEvents, activeRegistrations, paymentsToReview, ticketsUsed, reviews}` |
+| `GET /admin/users?q=&role=&page=` | – | paged `{items: [{userId, fullName, email, role, clubId, clubName, studentNumber, department, createdAt}], page, pageSize, totalCount}` |
+| `POST /admin/users` | `{fullName, email, password, role: "EventManager" \| "Administrator", clubId?}` | `201 {userId}`; 400; 409 if the e-mail exists |
+| `PUT /admin/users/{id}/role` | `{role, clubId?}` | 204; signs the user out everywhere; 409 for your own account |
+| `GET /admin/clubs` | – | `[{clubId, name, description, managers, events}]` |
+| `POST /admin/clubs` / `PUT /admin/clubs/{id}` | `{name, description?}` | `201 {clubId}` / 204; 409 if the name exists |
+| `GET /admin/events?status=` | – | every club's events, newest first |
+| `POST /admin/events/{id}/cancel` | – | 204; same rules as a manager cancelling |
+| `GET /admin/reviews` | – | latest 100 `[{reviewId, eventId, eventTitle, clubName, author, email, rating, comment, createdAt}]` |
+| `DELETE /admin/reviews/{id}` | – | 204 (moderation) |

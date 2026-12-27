@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IsikPass.Api.Hosting;
 
-// Sample clubs, accounts and events for local development, the same ones the mock client shows.
+// Sample clubs, accounts, events and one past event with a review, for local development.
 // Accounts (password Demo1234): ayse.demir@ and burak.aydin@ (students), can.yildiz@ (CS Club manager), elif.kaya@ (administrator).
 public static class DemoData
 {
