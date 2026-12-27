@@ -61,7 +61,7 @@ public sealed class PaymentService(AppDb db, Clock clock, ReceiptStore receipts,
             .Check(form.ReferenceNo is not { Length: > 50 }, "referenceNo", "Reference number is too long.")
             .Check(hasDate, "paymentDate", "Payment date is required (yyyy-mm-dd).")
             .Check(!hasDate || date <= clock.Today, "paymentDate", "The payment date cannot be in the future.")
-            .Check(form.Receipt is null || await ReceiptStore.IsAcceptedAsync(form.Receipt, ct), "receipt",
+            .Check(form.Receipt is null || await receipts.IsAcceptedAsync(form.Receipt, ct), "receipt",
                 "The receipt must be a PDF, JPG or PNG file of at most 5 MB.")
             .ThrowIfAny();
         return date;

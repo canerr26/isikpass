@@ -21,12 +21,14 @@ public sealed class TestApp(IDictionary<string, string>? settings = null) : WebA
     public DateTime Now => Time.GetUtcNow().UtcDateTime;
 
     public string ReceiptFolder => Path.Combine(folder, "receipts");
+    public string ImageFolder => Path.Combine(folder, "event-images");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("IsikPass:ConnectionString", $"Data Source={Path.Combine(folder, "test.db")}");
         builder.UseSetting("IsikPass:ReceiptFolder", ReceiptFolder);
+        builder.UseSetting("IsikPass:EventImageFolder", ImageFolder);
         builder.UseSetting("IsikPass:LoginAttemptsPerMinute", "1000");
         builder.UseSetting("IsikPass:ExpiryInterval", "00:00:00"); // tests run expiry on purpose
         builder.UseSetting("IsikPass:OcrCommand", ""); // no OCR program, unless a test sets one

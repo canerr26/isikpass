@@ -18,8 +18,7 @@ public class DemoDataTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await app.DisposeAsync();
 
-    private Task Seed(AppDb db) => DemoData.SeedAsync(db, app.Services.GetRequiredService<Clock>(),
-        app.Services.GetRequiredService<IPasswordHasher<User>>());
+    private Task Seed(AppDb db) => DemoData.SeedAsync(db, app.Services);
 
     [Fact]
     public async Task Demo_world_is_consistent_and_seeded_once()
@@ -28,6 +27,8 @@ public class DemoDataTests : IAsyncLifetime
 
         Assert.Equal(4, await app.Db(db => db.Users.CountAsync()));
         Assert.Equal(6, await app.Db(db => db.Events.CountAsync()));
+        Assert.Equal(6, Directory.GetFiles(app.ImageFolder, "*.jpg").Length); // every demo event has a photo, seeded once
+        Assert.False(await app.Db(db => db.Events.AnyAsync(e => e.ImageFile == null)));
         Assert.Equal(1, await app.Db(db => db.Reviews.CountAsync()));
         var seats = await app.Db(db => db.Events.SumAsync(e => e.ReservedSeats));
         Assert.Equal(await app.Db(db => db.Registrations.CountAsync()), seats);

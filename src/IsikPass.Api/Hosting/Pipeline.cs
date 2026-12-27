@@ -63,6 +63,6 @@ public static class Pipeline
         await db.Database.EnsureCreatedAsync();
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
         if (app.Environment.IsDevelopment())
-            await DemoData.SeedAsync(db, app.Services.GetRequiredService<Clock>(), app.Services.GetRequiredService<IPasswordHasher<User>>());
+            await DemoData.SeedAsync(db, app.Services);
     }
 }

@@ -16,6 +16,7 @@ public sealed class Event
     public int PaymentWindowHours { get; set; } = 24;
     public string PaymentInstructions { get; set; } = "";
     public EventStatus Status { get; set; }
+    public string? ImageFile { get; set; } // stored photo name, see EventImageStore
 
     public bool IsFree => Price == 0;
     public int RemainingSeats => Math.Max(0, Capacity - ReservedSeats);

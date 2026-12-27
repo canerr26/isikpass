@@ -10,12 +10,16 @@ public sealed record Paged<T>(IReadOnlyList<T> Items, int Page, int PageSize, in
 
 public record EventSummary(
     int EventId, string Title, int ClubId, string ClubName, DateTime StartDateTime, string Location,
-    decimal Price, int RemainingSeats, bool RegistrationOpen, EventStatus Status)
+    decimal Price, int RemainingSeats, bool RegistrationOpen, EventStatus Status, string? ImageUrl)
 {
     // Needs Club loaded.
     public static EventSummary From(Event e, DateTime now) => new(
         e.Id, e.Title, e.ClubId, e.Club.Name, e.StartsAt, e.Location,
-        e.Price, e.RemainingSeats, e.IsRegistrationOpen(now), e.Status);
+        e.Price, e.RemainingSeats, e.IsRegistrationOpen(now), e.Status, ImageUrlOf(e.Id, e.ImageFile));
+
+    // A new photo gets a new file name, so the URL changes with it and browsers may cache each one for good.
+    public static string? ImageUrlOf(int eventId, string? imageFile) =>
+        imageFile is null ? null : $"/api/events/{eventId}/image?v={Path.GetFileNameWithoutExtension(imageFile)}";
 }
 
 public sealed record MyRegistration(int RegistrationId, RegistrationStatus Status);

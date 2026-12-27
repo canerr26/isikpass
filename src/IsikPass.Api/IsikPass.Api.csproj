@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Photos for the demo events, copied into the photo folder when demo data is seeded. -->
+    <EmbeddedResource Include="Hosting\DemoImages\*.jpg" LogicalName="DemoImages.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="IsikPass.Api.Tests" />
   </ItemGroup>
 

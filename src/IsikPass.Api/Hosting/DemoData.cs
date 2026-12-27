@@ -1,5 +1,6 @@
 using IsikPass.Api.Data;
 using IsikPass.Api.Domain;
+using IsikPass.Api.Features.Events;
 using IsikPass.Api.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -12,9 +13,12 @@ public static class DemoData
 {
     public const string Password = "Demo1234";
 
-    public static async Task SeedAsync(AppDb db, Clock clock, IPasswordHasher<User> hasher)
+    public static async Task SeedAsync(AppDb db, IServiceProvider services)
     {
         if (await db.Users.AnyAsync()) return;
+        var clock = services.GetRequiredService<Clock>();
+        var hasher = services.GetRequiredService<IPasswordHasher<User>>();
+        var photos = services.GetRequiredService<EventImageStore>();
 
         var now = clock.Now;
         DateTime Day(int days, int hour) => clock.StartOfDayUtc(clock.Today.AddDays(days)).AddHours(hour);
@@ -60,6 +64,13 @@ public static class DemoData
             status: EventStatus.Cancelled);
         var gitWorkshop = NewEvent(cs, "Intro to Git Workshop", "Branches, merges and pull requests, hands-on.",
             "Block A, Lab 104", -3, 15, 0, 30);
+
+        foreach (var (ev, photo) in new[] { (ctf, "ctf"), (gameJam, "gamejam"), (arduino, "arduino"), (concert, "concert"),
+                     (openMic, "openmic"), (gitWorkshop, "git") })
+        {
+            await using var image = typeof(DemoData).Assembly.GetManifestResourceStream($"DemoImages.{photo}.jpg")!;
+            ev.ImageFile = await photos.SaveAsync(image, CancellationToken.None);
+        }
 
         db.AddRange(ayse, can, burak, elif, ctf, gameJam, arduino, concert, openMic, gitWorkshop);
         await db.SaveChangesAsync();

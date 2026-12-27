@@ -15,7 +15,19 @@ public static class EventEndpoints
         events.MapGet("/mine", (EventQueries q, ClaimsPrincipal user, CancellationToken ct) =>
             q.ForClubAsync(user.ClubId(), publishedOnly: true, ct)).RequireAuthorization(Policies.EventManager);
 
+        events.MapGet("/{id:int}/image", async (int id, EventImages images, ClaimsPrincipal user, HttpResponse response, CancellationToken ct) =>
+        {
+            var (content, contentType) = await images.OpenAsync(user.ClubId(), id, ct);
+            response.Headers.CacheControl = "private, max-age=31536000, immutable"; // the URL changes with the photo
+            return TypedResults.Stream(content, contentType);
+        });
+
         var manage = api.MapGroup("/manage/events").RequireAuthorization(Policies.EventManager);
+        // The CSRF header check covers forms too, so the antiforgery token is not needed.
+        manage.MapPut("/{id:int}/image", (int id, IFormFile? image, EventImages images, ClaimsPrincipal user, CancellationToken ct) =>
+            images.SaveAsync(user.ClubId(), id, image, ct)).DisableAntiforgery();
+        manage.MapDelete("/{id:int}/image", (int id, EventImages images, ClaimsPrincipal user, CancellationToken ct) =>
+            images.DeleteAsync(user.ClubId(), id, ct).ThenNoContent());
         manage.MapGet("/", (EventQueries q, ClaimsPrincipal user, CancellationToken ct) =>
             q.ForClubAsync(user.ClubId(), publishedOnly: false, ct));
         manage.MapGet("/{id:int}", (int id, EventQueries q, ClaimsPrincipal user, CancellationToken ct) =>
