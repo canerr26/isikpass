@@ -17,7 +17,7 @@ public sealed class EventQueries(AppDb db, Clock clock)
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
-            var pattern = $"%{EscapeLike(filter.Q.Trim())}%";
+            var pattern = Queries.ContainsPattern(filter.Q);
             query = query.Where(e => EF.Functions.Like(e.Title, pattern, "\\") || EF.Functions.Like(e.Description, pattern, "\\"));
         }
         if (filter.ClubId is int clubId) query = query.Where(e => e.ClubId == clubId);
@@ -76,7 +76,4 @@ public sealed class EventQueries(AppDb db, Clock clock)
             .ToListAsync(ct);
         return events.Select(e => EventSummary.From(e, now)).ToList();
     }
-
-    private static string EscapeLike(string text) =>
-        text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }

@@ -160,6 +160,24 @@ window.UI = (() => {
     return button;
   }
 
+  // Tabs remembered in the address (page.html#name). Buttons: .tab[data-tab] with id tab-<name>; panels: #panel-<name>.
+  function tabs(names, onShow) {
+    function show(name) {
+      if (!names.includes(name)) name = names[0];
+      names.forEach((t) => {
+        const on = t === name;
+        $("#panel-" + t).classList.toggle("hidden", !on);
+        $("#tab-" + t).classList.toggle("active", on);
+        $("#tab-" + t).setAttribute("aria-selected", String(on));
+      });
+      history.replaceState(null, "", "#" + name);
+      onShow(name);
+    }
+    document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
+    window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+    show(location.hash.slice(1));
+  }
+
   // ---------- layout & sign-in ----------
   const HOME = { Student: "events.html", EventManager: "gate.html", Administrator: "admin.html" };
   const homeFor = (role) => HOME[role] || "events.html";
@@ -215,6 +233,6 @@ window.UI = (() => {
   return {
     el, $, param, fmtDateTime, fmtDate, fmtTime, fmtClock, fmtPrice, fmtRemaining, localToday, toLocalInput, toUtc,
     badge, dateBlock, toast, errorText, showAlert, clearFieldErrors, setFieldError, showFieldErrors, applyApiErrors,
-    setBusy, actionButton, homeFor, renderHeader, requireUser
+    setBusy, actionButton, tabs, homeFor, renderHeader, requireUser
   };
 })();

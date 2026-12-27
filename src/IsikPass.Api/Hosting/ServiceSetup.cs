@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using IsikPass.Api.Data;
 using IsikPass.Api.Domain;
+using IsikPass.Api.Features.Admin;
 using IsikPass.Api.Features.Auth;
 using IsikPass.Api.Features.Events;
 using IsikPass.Api.Features.Payments;
@@ -44,6 +45,9 @@ public static class ServiceSetup
         services.AddSingleton<ReceiptStore>();
         services.AddScoped<TicketService>();
         services.AddScoped<GateService>();
+        services.AddScoped<AdminOverview>();
+        services.AddScoped<AdminUsers>();
+        services.AddScoped<AdminClubs>();
         return services;
     }
 

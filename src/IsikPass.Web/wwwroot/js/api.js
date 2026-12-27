@@ -109,6 +109,19 @@ window.Api = (() => {
     rejectPayment: (paymentId, note) => post("/manage/payments/" + paymentId + "/reject", { note }),
     recordCash: (registrationId) => post("/manage/registrations/" + registrationId + "/cash"),
     receiptUrl: (paymentId) => base + "/manage/payments/" + paymentId + "/receipt",
-    participants: (eventId) => get("/manage/events/" + eventId + "/participants")
+    participants: (eventId) => get("/manage/events/" + eventId + "/participants"),
+
+    // Administrator panel
+    admin: {
+      stats: () => get("/admin/stats"),
+      users: (filters) => get("/admin/users" + query(filters)),
+      createStaff: (input) => post("/admin/users", input),
+      changeRole: (userId, role, clubId) => put("/admin/users/" + userId + "/role", { role, clubId }),
+      clubs: () => get("/admin/clubs"),
+      createClub: (input) => post("/admin/clubs", input),
+      updateClub: (id, input) => put("/admin/clubs/" + id, input),
+      events: (status) => get("/admin/events" + query({ status })),
+      cancelEvent: (id) => post("/admin/events/" + id + "/cancel")
+    }
   };
 })();

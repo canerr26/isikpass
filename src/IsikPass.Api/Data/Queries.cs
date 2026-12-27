@@ -23,6 +23,10 @@ public static class Queries
     public static bool IsUniqueViolation(this DbUpdateException e) =>
         e.InnerException is SqliteException { SqliteErrorCode: 19, SqliteExtendedErrorCode: 2067 or 1555 };
 
+    // A LIKE pattern that finds the text anywhere, with % and _ taken literally. Use "\\" as the escape character.
+    public static string ContainsPattern(string text) =>
+        "%" + text.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+
     public static Task ReleaseSeatAsync(this AppDb db, int eventId, CancellationToken ct) =>
         db.Events
             .Where(e => e.Id == eventId && e.ReservedSeats > 0)

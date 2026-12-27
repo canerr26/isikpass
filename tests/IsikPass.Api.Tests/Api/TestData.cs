@@ -11,8 +11,9 @@ public static class TestData
     public const string OtherStudent = "burak@isik.edu.tr";
     public const string Manager = "can@isik.edu.tr";
     public const string RoboticsManager = "deniz@isik.edu.tr";
+    public const string Admin = "selin@isik.edu.tr";
 
-    public sealed record World(int CsClub, int RoboticsClub, int StudentId, int ManagerId,
+    public sealed record World(int CsClub, int RoboticsClub, int StudentId, int ManagerId, int AdminId,
         int PaidEvent, int FreeEvent, int RoboticsEvent, int FullEvent, int DraftEvent, int ClosedEvent);
 
     public static async Task<World> SeedAsync(this TestApp app) => await app.Db(async db =>
@@ -25,6 +26,7 @@ public static class TestData
         var other = NewUser("Burak Aydın", OtherStudent, Role.Student, "22COMP1044");
         var manager = NewUser("Can Yıldız", Manager, Role.EventManager, null, cs);
         var roboticsManager = NewUser("Deniz Kaya", RoboticsManager, Role.EventManager, null, robotics);
+        var admin = NewUser("Selin Arslan", Admin, Role.Administrator, null);
 
         Event NewEvent(Club club, string title, decimal price, int capacity = 40, EventStatus status = EventStatus.Published,
             int startsInDays = 4) => new()
@@ -50,9 +52,9 @@ public static class TestData
         var closed = NewEvent(cs, "Closed Talk", 0, startsInDays: 1);
         closed.RegistrationDeadline = now.AddHours(-1);
 
-        db.AddRange(student, other, manager, roboticsManager, paid, free, roboticsEvent, full, draft, closed);
+        db.AddRange(student, other, manager, roboticsManager, admin, paid, free, roboticsEvent, full, draft, closed);
         await db.SaveChangesAsync();
-        return new World(cs.Id, robotics.Id, student.Id, manager.Id,
+        return new World(cs.Id, robotics.Id, student.Id, manager.Id, admin.Id,
             paid.Id, free.Id, roboticsEvent.Id, full.Id, draft.Id, closed.Id);
     });
 

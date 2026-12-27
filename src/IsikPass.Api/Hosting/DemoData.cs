@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IsikPass.Api.Hosting;
 
 // Sample clubs, accounts and events for local development, the same ones the mock client shows.
-// Accounts (password Demo1234): ayse.demir@ and burak.aydin@ (students), can.yildiz@ (CS Club manager).
+// Accounts (password Demo1234): ayse.demir@ and burak.aydin@ (students), can.yildiz@ (CS Club manager), elif.kaya@ (administrator).
 public static class DemoData
 {
     public const string Password = "Demo1234";
@@ -34,6 +34,7 @@ public static class DemoData
         var ayse = NewUser("Ayşe Demir", "ayse.demir@isik.edu.tr", Role.Student, "22SOFT1001", "Software Engineering");
         var can = NewUser("Can Yıldız", "can.yildiz@isik.edu.tr", Role.EventManager, null, null, cs);
         var burak = NewUser("Burak Aydın", "burak.aydin@isik.edu.tr", Role.Student, "22COMP1044", "Computer Engineering");
+        var elif = NewUser("Elif Kaya", "elif.kaya@isik.edu.tr", Role.Administrator, null, null);
 
         Event NewEvent(Club club, string title, string description, string location, int startDay, int startHour,
             decimal price, int capacity, string instructions = "", EventStatus status = EventStatus.Published) => new()
@@ -58,7 +59,7 @@ public static class DemoData
         var openMic = NewEvent(music, "Open Mic (cancelled)", "This event was cancelled.", "Cafeteria", 2, 20, 0, 30,
             status: EventStatus.Cancelled);
 
-        db.AddRange(ayse, can, burak, ctf, gameJam, arduino, concert, openMic);
+        db.AddRange(ayse, can, burak, elif, ctf, gameJam, arduino, concert, openMic);
         await db.SaveChangesAsync();
 
         // Burak holds a ticket for a CS event (VALID at the CS gate) and one for Robotics (INVALID there).

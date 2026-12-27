@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin – IşıkPass</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main>
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Run IşıkPass</h1>
+        <p class="muted">Accounts, clubs and every club's events in one place.</p>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Admin sections">
+      <button type="button" class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" data-tab="overview">Overview</button>
+      <button type="button" class="tab" role="tab" id="tab-users" aria-controls="panel-users" data-tab="users">Users</button>
+      <button type="button" class="tab" role="tab" id="tab-clubs" aria-controls="panel-clubs" data-tab="clubs">Clubs</button>
+      <button type="button" class="tab" role="tab" id="tab-events" aria-controls="panel-events" data-tab="events">Events</button>
+    </nav>
+
+    <div id="alert"></div>
+
+    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div id="stats" class="stat-grid" aria-live="polite"></div>
+    </section>
+
+    <section id="panel-users" role="tabpanel" aria-labelledby="tab-users" class="stack hidden">
+      <form id="user-filter" class="card filters-inline" role="search">
+        <div class="field"><label for="user-q">Search</label><input type="search" id="user-q" placeholder="Name, e-mail or student number"></div>
+        <div class="field">
+          <label for="user-role">Role</label>
+          <select id="user-role">
+            <option value="">All roles</option>
+            <option value="Student">Students</option>
+            <option value="EventManager">Event managers</option>
+            <option value="Administrator">Administrators</option>
+          </select>
+        </div>
+      </form>
+      <div class="card table-card">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Student no.</th><th>Role and club</th><th></th></tr></thead>
+          <tbody id="user-rows"></tbody>
+        </table>
+      </div>
+      <div class="row pager">
+        <button type="button" class="btn btn-secondary btn-sm" id="user-prev">← Previous</button>
+        <span class="small muted" id="user-page"></span>
+        <button type="button" class="btn btn-secondary btn-sm" id="user-next">Next →</button>
+      </div>
+
+      <div class="card">
+        <h2>New staff account</h2>
+        <p class="small muted">Students sign up themselves. Create event managers and administrators here.</p>
+        <form id="staff-form" novalidate>
+          <div class="two-col">
+            <div class="field"><label for="fullName">Full name</label><input type="text" id="fullName" maxlength="100"></div>
+            <div class="field"><label for="email">University e-mail</label><input type="email" id="email" maxlength="254" autocomplete="off"></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="password">First password</label><input type="password" id="password" maxlength="128" autocomplete="new-password"><div class="hint">At least 8 characters with letters and digits.</div></div>
+            <div class="field">
+              <label for="role">Role</label>
+              <select id="role">
+                <option value="EventManager">Event manager</option>
+                <option value="Administrator">Administrator</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="club-field"><label for="clubId">Club</label><select id="clubId"></select></div>
+          <button type="submit" class="btn btn-primary" id="staff-btn">Create account</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="panel-clubs" role="tabpanel" aria-labelledby="tab-clubs" class="stack hidden">
+      <div class="card">
+        <h2>New club</h2>
+        <form id="club-form" novalidate>
+          <div class="two-col">
+            <div class="field"><label for="name">Name</label><input type="text" id="name" maxlength="100"></div>
+            <div class="field"><label for="description">Description</label><input type="text" id="description" maxlength="1000"></div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="club-btn">Add club</button>
+        </form>
+      </div>
+      <div id="club-list" class="stack" aria-live="polite"></div>
+    </section>
+
+    <section id="panel-events" role="tabpanel" aria-labelledby="tab-events" class="stack hidden">
+      <div class="card filters-inline">
+        <div class="field">
+          <label for="event-status">Show</label>
+          <select id="event-status">
+            <option value="">All events</option>
+            <option value="Published">Published</option>
+            <option value="Draft">Drafts</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div class="card table-card">
+        <table class="data-table">
+          <thead><tr><th>Event</th><th>Club</th><th>Starts</th><th>Status</th><th>Seats left</th><th></th></tr></thead>
+          <tbody id="event-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pages/admin.js"></script>
+</body>
+</html>

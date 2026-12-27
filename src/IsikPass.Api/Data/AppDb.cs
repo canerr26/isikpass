@@ -41,6 +41,8 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.HasOne(r => r.Ticket).WithOne(t => t.Registration).HasForeignKey<Ticket>(t => t.RegistrationId);
         });
 
+        model.Entity<Club>().HasIndex(c => c.Name).IsUnique();
+
         model.Entity<Event>().Property(e => e.ReservedSeats).IsConcurrencyToken();
 
         model.Entity<Payment>().Property(p => p.Status).IsConcurrencyToken();

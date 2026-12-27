@@ -3,28 +3,10 @@
 // Everything is limited to the manager's own club by the server.
 (async () => {
   const { $, el, fmtDateTime, fmtDate, fmtTime, fmtPrice, toLocalInput, toUtc, badge, showAlert, errorText, toast, setBusy,
-    clearFieldErrors, setFieldError, showFieldErrors, applyApiErrors, actionButton, requireUser } = UI;
+    clearFieldErrors, setFieldError, showFieldErrors, applyApiErrors, actionButton, tabs, requireUser } = UI;
   await requireUser(["EventManager"], "manage");
   const alertBox = $("#alert");
   let events = [];
-
-  // ---------- tabs (kept in the address, e.g. manage.html#events) ----------
-  const TABS = ["payments", "events", "people"];
-  function showTab(name) {
-    if (!TABS.includes(name)) name = "payments";
-    TABS.forEach((t) => {
-      const on = t === name;
-      $("#panel-" + t).classList.toggle("hidden", !on);
-      $("#tab-" + t).setAttribute("aria-selected", on ? "true" : "false");
-      $("#tab-" + t).classList.toggle("active", on);
-    });
-    alertBox.replaceChildren();
-    if (history.replaceState) history.replaceState(null, "", "#" + name);
-    if (name === "payments") loadPayments();
-    if (name === "events") loadEvents();
-    if (name === "people") loadPeopleEvents();
-  }
-  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
   const methodText = (m) => (m === "Cash" ? "Cash" : "Bank transfer");
 
@@ -262,7 +244,9 @@
   }
   $("#people-event").addEventListener("change", loadPeople);
 
-  // Also react when only the #part of the address changes (typed link, back button).
-  window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
-  showTab(location.hash.slice(1));
+  // Tabs are kept in the address, e.g. manage.html#events.
+  tabs(["payments", "events", "people"], (name) => {
+    alertBox.replaceChildren();
+    ({ payments: loadPayments, events: loadEvents, people: loadPeopleEvents })[name]();
+  });
 })();

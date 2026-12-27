@@ -1,5 +1,6 @@
 using IsikPass.Api.Data;
 using IsikPass.Api.Domain;
+using IsikPass.Api.Features.Admin;
 using IsikPass.Api.Features.Auth;
 using IsikPass.Api.Features.Clubs;
 using IsikPass.Api.Features.Events;
@@ -48,6 +49,7 @@ public static class Pipeline
         api.MapRegistrationEndpoints();
         api.MapPaymentEndpoints();
         api.MapTicketEndpoints();
+        api.MapAdminEndpoints();
         return app;
     }
 
