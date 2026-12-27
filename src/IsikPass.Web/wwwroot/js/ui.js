@@ -222,7 +222,8 @@ window.UI = (() => {
     header.replaceChildren(
       el("div", { class: "header-inner" },
         el("a", { href: user ? homeFor(user.role) : "login.html", class: "brand" },
-          el("span", { class: "brand-mark", "aria-hidden": "true" }, "IP"), "IşıkPass"),
+          el("img", { class: "brand-mark", src: "logo.svg", alt: "", width: 34, height: 34 }),
+          el("span", { class: "brand-word" }, "Işık", el("b", {}, "Pass"))),
         user ? el("nav", { class: "nav", "aria-label": "Main" },
           links.map(([href, label, key]) =>
             el("a", { href, class: key === active ? "active" : null, "aria-current": key === active ? "page" : null }, label))) : null,

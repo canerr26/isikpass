@@ -64,7 +64,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 1.1rem 0; }
 #app-header { background: rgba(255, 255, 255, .86); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
 .header-inner { max-width: 1160px; margin: 0 auto; padding: 0 1.25rem; min-height: 66px; display: flex; align-items: center; gap: .5rem 2rem; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: .6rem; color: var(--blue); text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 1.2rem; letter-spacing: -.02em; }
-.brand-mark { background: var(--blue); color: #fff; border-radius: 10px; width: 32px; height: 32px; display: grid; place-items: center; font-size: .78rem; font-weight: 700; letter-spacing: .02em; box-shadow: inset 0 -3px 0 var(--blue-600); }
+.brand-mark { width: 34px; height: 34px; flex-shrink: 0; display: block; filter: drop-shadow(0 3px 6px rgba(10, 17, 142, .25)); }
+.brand-word { font-weight: 700; letter-spacing: -.035em; color: var(--blue); }
+.brand-word b { font-weight: 400; color: var(--blue-600); letter-spacing: -.02em; }
 .nav { display: flex; gap: .25rem; flex: 1; flex-wrap: wrap; align-items: center; }
 .nav a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: .92rem; padding: .4rem .9rem; border-radius: 999px; transition: color .15s, background .15s; }
 .nav a:hover { color: var(--blue); background: var(--blue-50); }
@@ -202,7 +204,7 @@ main.after-hero { padding-top: 1.75rem; }
   background: radial-gradient(700px 360px at 50% 0%, rgba(55, 63, 216, .14), transparent 70%); }
 .auth-card { width: 100%; max-width: 430px; padding: 2.2rem; box-shadow: var(--shadow); border-top: 4px solid var(--blue); }
 .auth-card .brand-big { display: flex; align-items: center; gap: .65rem; font-family: var(--display); font-size: 1.6rem; font-weight: 700; color: var(--blue); letter-spacing: -.03em; margin-bottom: .4rem; }
-.auth-card .brand-big .brand-mark { width: 40px; height: 40px; font-size: .88rem; border-radius: 12px; }
+.auth-card .brand-big .brand-mark { width: 44px; height: 44px; }
 .auth-card > p.muted { margin-bottom: 1.5rem; }
 
 /* ---------- forms ---------- */
