@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="IşıkPass">
-  <!-- A ticket carrying the dotless ı of Işık, its dot a spark of light (ışık). -->
+  <!-- A ticket carrying the torch of Işık University (from the university's logo on isikun.edu.tr). -->
   <defs>
     <linearGradient id="ip-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#3a43e0"/>
@@ -7,20 +7,23 @@
       <stop offset="1" stop-color="#050940"/>
     </linearGradient>
     <radialGradient id="ip-glow" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#ffb066" stop-opacity=".55"/>
+      <stop offset="0" stop-color="#ffb066" stop-opacity=".6"/>
       <stop offset="1" stop-color="#ff8717" stop-opacity="0"/>
     </radialGradient>
     <mask id="ip-ticket">
       <rect width="64" height="64" rx="16" fill="#fff"/>
-      <circle cx="0" cy="38" r="6.5" fill="#000"/>
-      <circle cx="64" cy="38" r="6.5" fill="#000"/>
+      <circle cx="0" cy="32" r="6" fill="#000"/>
+      <circle cx="64" cy="32" r="6" fill="#000"/>
     </mask>
   </defs>
   <g mask="url(#ip-ticket)">
     <rect width="64" height="64" fill="url(#ip-bg)"/>
-    <path d="M45 9v46" stroke="#fff" stroke-opacity=".3" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round"/>
-    <circle cx="26" cy="19" r="14" fill="url(#ip-glow)"/>
+    <path d="M48 9v46" stroke="#fff" stroke-opacity=".3" stroke-width="2" stroke-dasharray="2.5 4.5" stroke-linecap="round"/>
+    <circle cx="24.5" cy="22" r="17" fill="url(#ip-glow)"/>
   </g>
-  <rect x="21" y="30" width="10" height="23" rx="5" fill="#fff"/>
-  <path d="M26 10Q26.9 18.1 34 19Q26.9 19.9 26 28Q25.1 19.9 18 19Q25.1 18.1 26 10Z" fill="#ff8717"/>
+  <g fill="#fff" transform="translate(0.2 5.4) scale(.33)">
+    <path d="M114.16 48.1801C115.11 40.8701 113.27 35.97 108.72 30.14C110.14 38.45 108.36 41.7801 106.15 44.6801C100.11 52.7701 96.9901 53.34 100.46 63.86C102.16 60.45 112.8 59.0101 114.16 48.1801ZM32.29 51.61C32.29 51.61 39.64 60.3201 35.11 75.8701C31.26 89.1501 48.42 100.1 48.42 100.1C48.42 100.1 45.41 90.7801 47.25 76.3701C49.85 56.0301 32.29 51.61 32.29 51.61ZM41.28 104.71C46.5 115.01 63.4001 122.12 75.7501 122.12C88.1401 122.12 105 115.01 110.22 104.65L41.28 104.71Z"/>
+    <path d="M76.6903 30.9901C75.9303 40.0101 80.1003 56.88 83.1203 69.46C88.0503 90.01 67.8903 95.58 67.8903 95.58C76.4603 87.09 70.4003 72.84 66.4903 60.91C55.5703 27.75 83.9603 12.25 83.9603 12.25C78.1203 21.51 77.3003 23.8601 76.6903 30.9901ZM110.64 85C102.92 95.39 109.3 101.47 109.3 101.47C109.3 101.47 93.2803 94.79 99.7403 84.7C106.22 74.61 100.82 65.26 100.82 65.26C113.9 65.21 114.95 79.11 110.64 85Z"/>
+    <path d="M52.93 97.01C60.52 86.29 55.04 77.3301 49.85 66.6201C35.21 36.3101 60.52 22.66 60.52 22.66C52.08 39.02 59.92 54.49 61.95 59.02C68.75 73.95 66.24 83.55 62.18 89.35C64.02 95.9634 62.4933 100.693 57.6 103.54V103.39C59.36 100.843 59.71 97.4767 58.65 93.29C55.68 95.94 52.93 97.01 52.93 97.01ZM100.67 23.86C95.7 29.78 95.43 50.7601 98.54 65.4301C104.2 92.1301 74.77 101.5 74.77 101.5C81.22 96.47 91.88 89.18 85.34 61.09C78.36 31.27 100.67 23.86 100.67 23.86ZM67.39 125.33H84.12L82.13 145.71C80.05 145.89 77.9 146.03 75.74 146.03C73.6 146.03 71.46 145.89 69.36 145.71L67.39 125.33Z"/>
+  </g>
 </svg>
